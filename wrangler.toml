@@ -6,7 +6,7 @@ pages_build_output_dir = "."
 [[d1_databases]]
 binding = "DB"
 database_name = "portfolio-db"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "cf1f8f21-49cc-4094-b7e1-4d8faa7b022d"
 
 [[r2_buckets]]
 binding = "MEDIA"
