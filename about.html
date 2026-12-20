@@ -29,6 +29,7 @@
     />
     <link rel="canonical" href="https://mnportfolio.maevede.cc/about.html" />
 
+    <link rel="preload" as="image" href="assets/images/profile.jpg" fetchpriority="high" />
     <title>About - Martin Nguyen</title>
 
     <!-- Google Fonts: Inter (body) + Outfit, Plus Jakarta Sans & Space Grotesk (headings) -->
@@ -46,6 +47,7 @@
 
     <!-- Stylesheets -->
     <link rel="stylesheet" href="css/main.css" />
+    <link rel="stylesheet" href="css/admin.css" />
     <link rel="stylesheet" href="css/effects.css" />
     <link rel="stylesheet" href="css/cards.css" />
 
@@ -683,6 +685,8 @@
             <div class="about-hero__photo" aria-label="Profile photo">
               <img
                 src="assets/images/profile.jpg"
+            fetchpriority="high"
+            decoding="async"
                 alt="Martin Nguyen — profile photo"
                 width="600"
                 height="800"
@@ -1025,5 +1029,6 @@
         });
       });
     </script>
+      <script src="js/admin.js"></script>
   </body>
 </html>

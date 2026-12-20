@@ -1,0 +1,822 @@
+{
+  "version": 1,
+  "heading": "Game Designer & Audio Designer",
+  "tabs": [
+    {
+      "id": "projects",
+      "label": "My Projects"
+    },
+    {
+      "id": "composing",
+      "label": "Composing"
+    },
+    {
+      "id": "skillset",
+      "label": "Skillset"
+    }
+  ],
+  "cards": [
+    {
+      "id": "eliminator-3000",
+      "tab": "projects",
+      "style": "project",
+      "comingSoon": true,
+      "title": "Eliminator 3000",
+      "desc": "A modernized shmup inspired by the Commodore 64 classic. Leading a team of 6 as Project Leader, Level & Audio Designer — featuring new mechanics and a competitive skill ceiling for casual and hardcore players alike.",
+      "tag": "Project Leader & Level Designer",
+      "date": "[Date: 2026 – 2027]",
+      "thumb": "assets/images/eliminator-shmup-preview.png",
+      "thumbAlt": "Eliminator 3000 — preview (coming soon)",
+      "modal": {
+        "title": "Eliminator 3000 — Modernized Shmup",
+        "tag": "Game Design · Level Design · Audio",
+        "date": "2026 – 2027",
+        "role": "Project Leader, Level Designer & Audio Designer",
+        "platform": "PC",
+        "team": "6",
+        "duration": "6 Months (Sept – Jan)",
+        "programs": "Unity, Figma",
+        "overview": "A modernized shoot 'em up (shmup) inspired by the classic Eliminator 3000 on the Commodore 64. Leading a team of 6, we are developing a game that bridges casual accessibility with competitive skill ceilings, featuring new mechanics, dynamic encounters, and a fresh visual identity. The project also serves as the foundation for my graduation thesis.",
+        "contributions": [
+          "Leading a 6-person team as Project Leader, Level Designer, and Audio Designer",
+          "Designed and documented core game mechanics, then prototyped and displayed them in Figma",
+          "Facilitating team planning, sprint reviews, and stakeholder presentations",
+          "Working closely with the client throughout development while writing my graduation thesis on the project"
+        ]
+      },
+      "youtube": "",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "porto-da-lua",
+      "tab": "projects",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Porto da Lua",
+      "desc": "UX research and AI-based website design for the EK project, leading a team of 4.",
+      "tag": "Team & Scrum Leader",
+      "date": "[Date: 2026]",
+      "thumb": "assets/images/portdo da lua EK.PNG",
+      "thumbAlt": "Porto da Lua UX Research project",
+      "modal": {
+        "title": "Porto da Lua - UX Research & Web Design",
+        "tag": "UX Research / Web Design",
+        "date": "2026",
+        "role": "Team & Scrum Leader",
+        "platform": "Web (HTML / CSS / AI)",
+        "team": "4",
+        "duration": "2 Weeks",
+        "programs": "Figma, Antigravity",
+        "overview": "Conducted UX research and designed/created a website using AI based on our design findings. Led a team of 4 through the full research and design process as part of the EK project.",
+        "contributions": [
+          "Led a 4-person team through user research, ideation, and web design using Figma",
+          "Conducted comprehensive UX research including user interviews and usability testing",
+          "Designed and built a responsive website using Antigravity, integrating AI-generated content",
+          "Presented final deliverables and research outcomes to stakeholders"
+        ]
+      },
+      "youtube": "",
+      "buttons": [
+        {
+          "type": "link",
+          "label": "View Project",
+          "url": "https://martngu.github.io/Improved-porto/activities.html"
+        }
+      ],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "thales-naval-warfare",
+      "tab": "projects",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Thales - Naval warfare",
+      "desc": "Strategy realism game inspired by real-life naval missions. Lead role managing game mechanics, design, and UI/UX.",
+      "tag": "Lead Game Designer & UI/UX",
+      "date": "[Date: 2025 - 2026]",
+      "thumb": "assets/images/thales-naval.svg",
+      "thumbAlt": "Thales - Naval warfare radar screen",
+      "modal": {
+        "title": "Thales - Naval warfare",
+        "tag": "Game Design · UI/UX",
+        "date": "2025 - 2026",
+        "role": "Lead Game Designer & UI/UX (Internship)",
+        "platform": "PC / Tactical Simulation",
+        "team": "4",
+        "duration": "6 Months",
+        "programs": "Unity, Confluence, Figma",
+        "overview": "Naval warfare is a strategy realism game inspired by Thales and how they operate naval missions in real life. The game simulates realistic tactical scenarios where information superiority dictates fleet survival. Players deploy reconnaissance ships, gather sensor intelligence to uncover enemy locations, launch coordinated missile strikes, and deploy defensive countermeasure flares to survive incoming barrages.",
+        "contributions": [
+          "Led a 4-person team over a 6-month internship, utilizing Confluence for extensive design documentation",
+          "Designed strategic combat loops and naval abilities, implementing core UX flows directly in Unity",
+          "Made wireframes, radar displays, tactical HUD layouts, and interaction flows in Figma",
+          "Facilitated Scrum ceremonies and sprint planning"
+        ]
+      },
+      "youtube": "9mTBeol3GdE",
+      "buttons": [
+        {
+          "type": "link",
+          "label": "Thales Group",
+          "url": "https://www.thalesgroup.com/en"
+        }
+      ],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "music-dash",
+      "tab": "projects",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Music Dash",
+      "desc": "Rhythm prototype game with custom orchestrated musical beats and synchronized FMOD audio mechanics.",
+      "tag": "Composer & Audio Designer",
+      "date": "[Date: 2025]",
+      "thumb": "assets/images/music-dash.svg",
+      "thumbAlt": "Music Dash gameplay graphic",
+      "modal": {
+        "title": "Music Dash - FMOD, Game design & Audio",
+        "tag": "Audio Design · Composition",
+        "date": "2025",
+        "role": "Music Composer & Audio Gameplay Designer",
+        "platform": "PC / Standalone",
+        "team": "2",
+        "duration": "4 Weeks",
+        "programs": "Ableton Live 12",
+        "overview": "In this collaborative prototype project, I created the complete musical score and collaborated with a teammate to build a game mechanic revolving directly around musical beats. I orchestrated dynamic tracks with distinct rhythmic cues engineered specifically for real-time obstacle synchronization.",
+        "contributions": [
+          "Composed original high-energy rhythm soundtracks from scratch using Ableton Live 12",
+          "Designed obstacle spawn patterns synchronized to track BPM and percussion transients"
+        ]
+      },
+      "youtube": "jcvyy2iaSkc",
+      "buttons": [
+        {
+          "type": "link",
+          "label": "Download on Itch.io",
+          "url": "https://maeve-create.itch.io/music-dash"
+        }
+      ],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "bentelo-butcher",
+      "tab": "projects",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Bentelo butcher",
+      "desc": "A 3 months 7-person horror game based on regional Overijssel folklore, featuring atmospheric environments and puzzles.",
+      "tag": "Game Designer & UI/UX Lead",
+      "date": "[Date: 2025]",
+      "thumb": "assets/images/bentelo-butcher.svg",
+      "thumbAlt": "Bentelo butcher mansion interior",
+      "modal": {
+        "title": "Bentelo butcher - UI, Mechanics & Game design",
+        "tag": "Game Design · UI/UX",
+        "date": "2025",
+        "role": "Game Designer & UI/UX Lead",
+        "platform": "PC (Windows)",
+        "team": "7",
+        "duration": "3 Months",
+        "programs": "Figma, Blender, Unity",
+        "overview": "Project Show-Off was an intensive 3 months assignment developed by a 7-person team. Together, we made a first-person atmospheric horror game grounded in a regional folklore myth originating from Overijssel. The game weaves eerie environments, integrated logic puzzles, and narrative pacing to keep players immersed in dread.",
+        "contributions": [
+          "Collaborated in a 7-person team to conceptualize horror themes and implement environmental puzzles in Unity",
+          "Modeled eerie environmental assets and props using Blender",
+          "Designed UI and UX elements, inventory inspection HUD, and readable prompts in Figma",
+          "Shipped and published the complete playable release build on Itch.io"
+        ]
+      },
+      "youtube": "-9ys18Mn0Jo",
+      "buttons": [
+        {
+          "type": "link",
+          "label": "Download on Itch.io",
+          "url": "https://maeve-create.itch.io/bentelo-butcher"
+        }
+      ],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "city-bash",
+      "tab": "projects",
+      "style": "project",
+      "comingSoon": false,
+      "title": "City Bash",
+      "desc": "6-person mobile innovation project using phone gyroscope motion controls for fluid urban driving and bashing.",
+      "tag": "Level & Mechanics Designer",
+      "date": "[Date: 2024]",
+      "thumb": "assets/images/city-bash.svg",
+      "thumbAlt": "City Bash gameplay screen",
+      "modal": {
+        "title": "City Bash - UI, Mechanics & Level design",
+        "tag": "Level Design · Mechanics",
+        "date": "2024",
+        "role": "Level Designer & Mechanics Designer",
+        "platform": "Mobile (Android / iOS)",
+        "team": "6",
+        "duration": "2 Weeks",
+        "programs": "Unity, Figma",
+        "overview": "Developed during Project Innovation with a 6-person team, the objective was creating a mobile game taking creative advantage of unique hardware capabilities. We utilized the smartphone's internal gyroscope to deliver intuitive, physical motion-steered driving and high-velocity urban destruction.",
+        "contributions": [
+          "Level design block out and final placement inUnity",
+          "Designed multiple speed mechanics, obstacles, different buffs and jump ramps",
+          "Level design prep-planned in Figma that seamlessly adapts to active device tilt angles",
+          "Conducted iterative user playtests to balance difficulty curves and steering responsiveness"
+        ]
+      },
+      "youtube": "_oaqpxK-Bec",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "sea-critters",
+      "tab": "projects",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Sea Critters",
+      "desc": "2D underwater game project focusing on player abilities, rule balance, enemy encounters, and responsive UI/UX.",
+      "tag": "UI/UX Designer & Balancer",
+      "date": "[Date: 2024]",
+      "thumb": "assets/images/sea-critters.svg",
+      "thumbAlt": "Sea Critters 2D artwork",
+      "modal": {
+        "title": "Sea Critters - UI/UX & Mechanics",
+        "tag": "UI/UX · Systems Design",
+        "date": "2024",
+        "role": "UI/UX Designer & Systems Balancer",
+        "platform": "PC / Web (Itch.io)",
+        "team": "5",
+        "duration": "2 Weeks",
+        "programs": "Figma, Unity",
+        "overview": "As part of a team I was tasked with creating an engaging 2D survival game, our theme specifically chosen to be underwater with a submarine as player. My primary focus was dedicated to UX framework, core mechanics and core systems balancing. I designed gameplay rules, player creature abilities, predator AI pacing, and all HUD feedback mechanisms.",
+        "contributions": [
+          "Designed intuitive health gauges, stamina meters, ability cooldown timers, and creature stats in Unity",
+          "Formulated mathematical progression tables for creature abilities and predator speed scaling",
+          "Created wireframes, menu flows, and HUD assets in Figma",
+          "Published and maintained the public release build on Itch.io"
+        ]
+      },
+      "youtube": "",
+      "buttons": [
+        {
+          "type": "link",
+          "label": "Download on Itch.io",
+          "url": "https://battleramgamer.itch.io/sea-critters"
+        }
+      ],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "swing-it",
+      "tab": "projects",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Swing it",
+      "desc": "2D platforming level design made in Tiled with custom tile collision maps and obstacle progression.",
+      "tag": "Level Designer",
+      "date": "[Date: 2023]",
+      "thumb": "assets/images/swing-it-screenshot.jpg",
+      "thumbAlt": "Swing it gameplay screenshot",
+      "modal": {
+        "title": "Swing it - Tiled & Level design",
+        "tag": "Level Design",
+        "date": "2023",
+        "role": "Level Designer",
+        "platform": "PC (2D Engine)",
+        "team": "4",
+        "duration": "2 Weeks",
+        "programs": "GxP Engine, Figma",
+        "overview": "Tiled Map Editor was utilized during team production of a 2D momentum-based platformer. As lead level designer, my mandate centered on architecting engaging level topography, puzzle timing, rope swing zones, and precision collision geometry across each stage.",
+        "contributions": [
+          "Authored multi-layer tilemaps, dynamic parallax backdrops, and hitboxes in Tiled for the GxP Engine",
+          "Designed UI mockups and level flow diagrams in Figma",
+          "Balanced stage difficulty curves, checkpoint cadence, and collectible placements",
+          "Exported optimized JSON tilemap structures directly into engine import pipelines"
+        ]
+      },
+      "youtube": "1LoBERwySIM",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "forgotten-orchestral-arrangement",
+      "tab": "composing",
+      "style": "composing",
+      "comingSoon": false,
+      "title": "Forgotten - Orchestral Arrangement",
+      "desc": "Composed and arranged from scratch in Ableton during an exchange program in Copenhagen.",
+      "tag": "Orchestral",
+      "date": "[Date: 2026]",
+      "thumb": "assets/images/forgotten-orchestral.webp",
+      "thumbAlt": "Forgotten - Orchestral Arrangement",
+      "modal": {
+        "title": "Forgotten - Orchestral Arrangement",
+        "tag": "Orchestral Arrangement",
+        "date": "2026",
+        "role": "Solo Composer & Arranger",
+        "platform": "Ableton Live / DAW",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "During an exchange student program in Digital Product Development in Copenhagen, we were tasked to learn or polish a creative discipline within 5 days. I chose to push my composing and arranging limits, experimenting with unfamiliar styles, cinematic voicings, and advanced arrangement techniques in Ableton Live. In this song, I composed and arranged all instrumental lines completely from scratch.",
+        "contributions": [
+          "Composed and orchestrated all instrumental tracks from scratch within a 5-day sprint",
+          "Explored complex harmonic voicings, cinematic strings, and dynamic brass swells",
+          "Mixed multi-channel orchestral layers in Ableton Live for optimal acoustic headroom and punch"
+        ]
+      },
+      "youtube": "_ZfguYHsECU",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "spring-scoring-a-short-film",
+      "tab": "composing",
+      "style": "composing",
+      "comingSoon": false,
+      "title": "Spring - Scoring a short film",
+      "desc": "Original emotional animated short film soundtrack composed for the Score Relief competition.",
+      "tag": "Short Film Score",
+      "date": "[Date: 2025]",
+      "thumb": "assets/images/spring-film-score.webp",
+      "thumbAlt": "Spring - Scoring a short film",
+      "modal": {
+        "title": "Spring - Scoring a short film",
+        "tag": "Film Score",
+        "date": "2023",
+        "role": "Film Composer",
+        "platform": "Digital Audio / Film Scoring",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "For my portfolio, I scored an animated short film, focusing on evoking deep narrative emotion through music. This project was developed for the Score Relief competition, where I composed a complete original soundtrack complementing the film's visual rhythm, emotional peaks, and thematic storytelling.",
+        "contributions": [
+          "Scored original cues synchronized to animated narrative beats for Score Relief",
+          "Evoked nuanced character emotion and environmental tension through recurring leitmotifs",
+          "Mastered cinematic arrangement dynamics to sit cleanly beneath dialogue and sound effects"
+        ]
+      },
+      "youtube": "feeqDTHA2p8",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "soft-orchestral-arrangement",
+      "tab": "composing",
+      "style": "composing",
+      "comingSoon": false,
+      "title": "Soft - Orchestral Arrangement",
+      "desc": "Rich multi-instrument orchestral rendition of my piece 'Soft' arranged and produced in Ableton.",
+      "tag": "Orchestral",
+      "date": "[Date: 2023]",
+      "thumb": "assets/images/soft-orchestral.webp",
+      "thumbAlt": "Soft - Orchestral Arrangement",
+      "modal": {
+        "title": "Soft - Orchestral Arrangement",
+        "tag": "Orchestral Arrangement",
+        "date": "2023",
+        "role": "Solo Composer & Arranger",
+        "platform": "Ableton Live / Orchestral",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "An expansive orchestral rendition of my official piece titled 'Soft'. Designed in Ableton to master professional production workflows and multi-instrument timbral blending, this piece transforms subtle melodic ideas into an emotionally resonant symphonic movement.",
+        "contributions": [
+          "Arranged original melodic motifs into an expansive multi-instrument symphonic score",
+          "Mastered multi-channel routing, automation curves, and expression dynamics in Ableton",
+          "Balanced woodwind, string, and brass interplay to evoke emotional depth and dynamic contrast"
+        ]
+      },
+      "youtube": "ExdfjgyNw2g",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "diamond-jack-arrangement",
+      "tab": "composing",
+      "style": "composing",
+      "comingSoon": false,
+      "title": "Diamond Jack - Arrangement",
+      "desc": "Complete original orchestral rescore composed from scratch to accompany the animated film.",
+      "tag": "Animation Rescore",
+      "date": "[Date: 2025]",
+      "thumb": "assets/images/diamond-jack.webp",
+      "thumbAlt": "Diamond Jack - Arrangement",
+      "modal": {
+        "title": "Diamond Jack - Arrangement",
+        "tag": "Animation Rescore",
+        "date": "2023",
+        "role": "Rescore Composer & Audio Designer",
+        "platform": "Ableton Live / Animation",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "This orchestral piece was built completely from the ground up. The original animation audio was entirely muted, and the objective was composing, recording, and mixing a brand new orchestral score that drives every rapid cut, scene transition, and character beat in the scene.",
+        "contributions": [
+          "Reimagined and composed the entire animated sequence from scratch with zero reference audio",
+          "Timed dynamic tempo shifts, stingers, and brass crescendos to match high-speed visual cuts",
+          "Engineered punchy percussion layers and orchestral accents for maximum cinematic impact"
+        ]
+      },
+      "youtube": "Qq4QE4GnOKg",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "old-world-midi",
+      "tab": "composing",
+      "style": "composing",
+      "comingSoon": false,
+      "title": "Old world - MIDI",
+      "desc": "Original interpretation and arrangement based on Dvořák's Symphony No. 9 'From the New World'.",
+      "tag": "MIDI Score",
+      "date": "[Date: 2023]",
+      "thumb": "assets/images/old-world-midi.webp",
+      "thumbAlt": "Old world - MIDI",
+      "modal": {
+        "title": "Old world - MIDI",
+        "tag": "MIDI Composition",
+        "date": "2023",
+        "role": "MIDI Arranger & Orchestrator",
+        "platform": "MuseScore / Digital Notation",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "A classical composition and creative cover based on Antonín Dvořák's Symphony No. 9 ('From the New World'). The project task was re-interpreting the iconic symphony into a personalized version while preserving its soaring themes, harmonic voice leading, and emotional soul.",
+        "contributions": [
+          "Transcribed and re-orchestrated thematic movements from Dvořák's Symphony No. 9",
+          "Adapted complex classical instrumentation for refined digital soundfont playback in MuseScore",
+          "Preserved traditional voice leading while introducing custom melodic counterpoints"
+        ]
+      },
+      "youtube": "",
+      "buttons": [
+        {
+          "type": "link",
+          "label": "View on MuseScore",
+          "url": "https://musescore.com/user/84059188/scores/18778003"
+        }
+      ],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "soft-midi",
+      "tab": "composing",
+      "style": "composing",
+      "comingSoon": false,
+      "title": "Soft - MIDI",
+      "desc": "Original expressive piano composition exploring contrasting light and dark harmonic tonalities.",
+      "tag": "Piano Composition",
+      "date": "[Date: 2023]",
+      "thumb": "assets/images/soft-midi.webp",
+      "thumbAlt": "Soft - MIDI",
+      "modal": {
+        "title": "Soft - MIDI",
+        "tag": "Original Solo Piano",
+        "date": "2023",
+        "role": "Solo Composer & Pianist",
+        "platform": "MuseScore / Solo Piano",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "This piece was entirely composed independently as a musical study in contrasting tonalities. I wove contrasting light and dark harmonic tones into the composition, exploring how nuanced tempo rubato, dynamic shifts, and harmonic tensions can coalesce into a deeply introspective piano piece.",
+        "contributions": [
+          "Composed full original solo piano sheet music exploring light and dark harmonic interplay",
+          "Notated precise dynamic contours, pedal markings, and expressive phrasing in MuseScore",
+          "Published complete sheet music and score playback on MuseScore for public study"
+        ]
+      },
+      "youtube": "",
+      "buttons": [
+        {
+          "type": "link",
+          "label": "View on MuseScore",
+          "url": "https://musescore.com/user/84059188/scores/18778012"
+        }
+      ],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "figma",
+      "tab": "skillset",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Figma",
+      "desc": "Prototyped UI and menu flows in Figma for multiple game projects, focusing on player onboarding and accessibility.",
+      "tag": "UI/UX & Prototyping",
+      "date": "[Skill]",
+      "thumb": "assets/images/website-prototyping.svg",
+      "thumbAlt": "Figma UI/UX Prototyping",
+      "modal": {
+        "title": "Figma",
+        "tag": "UI/UX & Prototyping",
+        "date": "",
+        "role": "Lead UI/UX & Interaction Design",
+        "platform": "Figma / Design Systems",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "Prototyped UI and menu flows in Figma for multiple game projects, focusing on player onboarding and accessibility. Past projects and usage have been: building prototypes, UI/UX, and website prototyping.",
+        "contributions": [
+          "Prototyped interactive UI and menu flows across multiple game projects",
+          "Focused on player onboarding and accessible design systems",
+          "Built modular components, wireframes, and clickable website prototypes"
+        ]
+      },
+      "youtube": "",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "ableton-live",
+      "tab": "skillset",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Ableton Live",
+      "desc": "Comfortable editing, layering, and designing custom sound effects, applying music theory, and composing original music.",
+      "tag": "Audio & Music",
+      "date": "[Skill]",
+      "thumb": "assets/images/ableton-skill.svg",
+      "thumbAlt": "Ableton Live DAW session",
+      "modal": {
+        "title": "Ableton Live",
+        "tag": "Audio & Music Production",
+        "date": "",
+        "role": "Music Composer & Sound Designer",
+        "platform": "Ableton Live / DAW",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "I'm comfortable using Ableton Live to edit, layer, and design custom sound effects. I apply music theory in my workflow and am actively expanding into composing original music with the same tool, driven by curiosity and creative exploration.",
+        "contributions": [
+          "Edited, layered, and synthesized custom sound effects for games",
+          "Applied music theory principles in arrangement and orchestration",
+          "Composed original soundtracks and dynamic stems from scratch"
+        ]
+      },
+      "youtube": "",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "unity",
+      "tab": "skillset",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Unity",
+      "desc": "Familiar with navigation, scene setup, C# gameplay scripting, and rapid game prototyping in past team projects.",
+      "tag": "Game Engine",
+      "date": "[Skill]",
+      "thumb": "assets/images/unity-skill.svg",
+      "thumbAlt": "Unity game engine editor",
+      "modal": {
+        "title": "Unity",
+        "tag": "Game Engine & Prototyping",
+        "date": "",
+        "role": "Gameplay & UI Prototyper",
+        "platform": "Unity Engine (C#)",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "For past projects I've used Unity and am familiar with its navigation and usage. It is something I'd love to learn more about, work in whilst broadening my knowledge about it.",
+        "contributions": [
+          "Developed gameplay prototypes and mechanics in C#",
+          "Navigated engine scene hierarchies, components, and prefabs",
+          "Designed and implemented interactive UI with Unity Canvas"
+        ]
+      },
+      "youtube": "",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "maya",
+      "tab": "skillset",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Maya",
+      "desc": "Experience in UV mapping and 3D modelling in Maya, alongside texture painting with Adobe Substance Painter.",
+      "tag": "3D Modeling",
+      "date": "[Skill]",
+      "thumb": "assets/images/maya-skill.svg",
+      "thumbAlt": "Maya 3D modeling viewport",
+      "modal": {
+        "title": "Maya",
+        "tag": "3D Modeling & Texturing",
+        "date": "",
+        "role": "3D Artist & Modeler",
+        "platform": "Autodesk Maya & Substance Painter",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "I've learned and have experience in UV mapping and 3D modelling in Maya. Additionally I'm able to use Adobe Substance painter to paint the model in. Working on Maya is a enjoyable process to me that I'm willing to learn more about.",
+        "contributions": [
+          "Created clean 3D polygonal models and topology in Maya",
+          "Executed accurate UV unwrapping and mapping layouts",
+          "Handled PBR texture painting in Adobe Substance Painter"
+        ]
+      },
+      "youtube": "",
+      "buttons": [
+        {
+          "type": "link",
+          "label": "View on Sketchfab",
+          "url": "https://sketchfab.com/maritin"
+        }
+      ],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "photoshop",
+      "tab": "skillset",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Photoshop",
+      "desc": "Years of experience using Photoshop for graphic design, asset creation, photo manipulation, and poster compositing.",
+      "tag": "Design & Compositing",
+      "date": "[Skill]",
+      "thumb": "assets/images/photoshop-skill.svg",
+      "thumbAlt": "Photoshop composite artwork poster",
+      "modal": {
+        "title": "Photoshop",
+        "tag": "Asset Design & Compositing",
+        "date": "",
+        "role": "Graphic Designer & Compositor",
+        "platform": "Adobe Photoshop",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "In the past years I've been using photoshop for projects and assignments. I've been using it every so often ever for several years. The movie poster is made for an assignment. Several different assets were edited and used to bring together one composite.",
+        "contributions": [
+          "Edited and blended multiple asset layers into polished visual composites",
+          "Making UI textures, icons, posters, and marketing mockups",
+          "Utilized non-destructive adjustment layers, masks, and color correction"
+        ]
+      },
+      "youtube": "",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "premiere-pro",
+      "tab": "skillset",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Premiere Pro",
+      "desc": "Video editing and compositing for gameplay showcase reels, synchronized video cuts, and audio pacing.",
+      "tag": "Video Editing",
+      "date": "[Skill]",
+      "thumb": "assets/images/premiere-skill.svg",
+      "thumbAlt": "Premiere Pro video timeline editing",
+      "modal": {
+        "title": "Premiere Pro",
+        "tag": "Video Editing & Motion",
+        "date": "",
+        "role": "Video Editor & Motion Designer",
+        "platform": "Adobe Premiere Pro",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "Video editing is something I really enjoy and want to learn more about. Having the freedom to make any composites the way you want for the audience to see is something I really enjoy doing and open to learn so much more about it. I have some experience that I plan to build on to more in the future.",
+        "contributions": [
+          "Cut, paced, and synchronized gameplay trailers to musical beats",
+          "Created composite video edits, transitions, and audio syncs",
+          "Color-graded footage and exported optimized deliverables for web"
+        ]
+      },
+      "youtube": "",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "html-css-js",
+      "tab": "skillset",
+      "style": "project",
+      "comingSoon": false,
+      "title": "HTML / CSS / JS",
+      "desc": "Experience creating and styling responsive web pages with HTML and CSS, expanding JavaScript proficiency.",
+      "tag": "Web Dev",
+      "date": "[Skill]",
+      "thumb": "assets/images/html-css-js-skill.svg",
+      "thumbAlt": "HTML CSS JavaScript code",
+      "modal": {
+        "title": "HTML / CSS / JS",
+        "tag": "Web Development",
+        "date": "",
+        "role": "Frontend Web Prototyper",
+        "platform": "HTML5 / Modern CSS / Vanilla JS",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "I have experience working with HTML and CSS to create and style basic web pages. While my JavaScript knowledge is currently at a beginner level, I am planning to expand my skills in this area as part of my ongoing studies.",
+        "contributions": [
+          "Built semantic, accessible multi-page HTML layouts",
+          "Styled responsive layouts using modern Flexbox, Grid, and CSS variables",
+          "Implemented interactive DOM controls, tab switchers, and modals"
+        ]
+      },
+      "youtube": "",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    },
+    {
+      "id": "antigravity",
+      "tab": "skillset",
+      "style": "project",
+      "comingSoon": false,
+      "title": "Antigravity",
+      "desc": "Comfortable using Antigravity to build and launch full-stack web applications and several client websites efficiently.",
+      "tag": "AI Agent & Web Dev",
+      "date": "[Skill]",
+      "thumb": "assets/images/antigravity-skill.png",
+      "thumbAlt": "Antigravity AI Agent Development Environment",
+      "modal": {
+        "title": "Antigravity",
+        "tag": "AI Coding Agent & Web Dev",
+        "date": "",
+        "role": "AI-Assisted Web Developer",
+        "platform": "Antigravity / Web Applications",
+        "team": "",
+        "duration": "",
+        "programs": "",
+        "overview": "I am comfortable using Antigravity as an AI-assisted development workflow tool to build, refine, and deploy full-stack web applications and several client websites efficiently.",
+        "contributions": [
+          "Built and deployed several custom client websites using AI agent-assisted workflows",
+          "Rapidly prototyped responsive web layouts, interactive components, and sleek UI/UX design systems",
+          "Integrated modern web technologies, performance optimizations, and accessible front-end architectures"
+        ]
+      },
+      "youtube": "",
+      "buttons": [],
+      "detail": {
+        "enabled": false,
+        "blocks": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+/* project.js — renders /p/<slug> from /api/content (card.detail.blocks). Plain DOM, no innerHTML. */
+(function () {
+  'use strict';
+  function h(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function safeUrl(u) { u = String(u || '').trim(); return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(u) ? u : ''; }
+  function ytId(v) { var m = String(v || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(String(v).trim()) ? String(v).trim() : ''); }
+
+  var BLOCKS = {
+    heading: function (b) { return h(b.level === 3 ? 'h3' : 'h2', 'pp-h', b.text); },
+    text: function (b) { var w = h('div', 'pp-text'); String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) w.appendChild(h('p', '', p.trim())); }); return w; },
+    quote: function (b) { var q = h('blockquote', 'pp-quote', b.text); if (b.cite) q.appendChild(h('cite', '', b.cite)); return q; },
+    image: function (b) {
+      var f = h('figure', 'pp-fig'), s = safeUrl(b.src); if (!s) return null;
+      var i = h('img'); i.src = s; i.alt = b.alt || ''; i.loading = 'lazy'; f.appendChild(i);
+      if (b.caption) f.appendChild(h('figcaption', '', b.caption)); return f;
+    },
+    gallery: function (b) {
+      var g = h('div', 'pp-gallery'); (b.images || []).forEach(function (src) { var s = safeUrl(src); if (!s) return;
+        var a = h('a'); a.href = s; a.target = '_blank'; a.rel = 'noopener'; var i = h('img'); i.src = s; i.alt = ''; i.loading = 'lazy'; a.appendChild(i); g.appendChild(a); });
+      return g.children.length ? g : null;
+    },
+    video: function (b) {
+      var id = ytId(b.url); if (!id) return null; var w = h('div', 'pp-video'); var f = h('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; f.title = b.caption || 'Video'; f.allowFullscreen = true; f.loading = 'lazy';
+      f.setAttribute('allow', 'accelerometer; encrypted-media; picture-in-picture'); w.appendChild(f); return w;
+    },
+    button: function (b) {
+      var u = safeUrl(b.url); if (!u) return null; var a = h('a', 'pp-btn', b.label || 'Open'); a.href = u;
+      if (/^https?:/i.test(u)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } if (b.type === 'download' || b.download) a.setAttribute('download', '');
+      var w = h('div', 'pp-btnrow'); w.appendChild(a); return w;
+    },
+    list: function (b) { var u = h('ul', 'pp-list'); (b.items || []).forEach(function (t) { if (String(t).trim()) u.appendChild(h('li', '', t)); }); return u.children.length ? u : null; },
+    divider: function () { return h('hr', 'pp-hr'); }
+  };
+
+  function slug() { var m = location.pathname.match(/\/p\/([^/]+)/); return m ? decodeURIComponent(m[1]) : ''; }
+  function crumbs(items) {
+    var ol = document.getElementById('crumbs'); ol.textContent = '';
+    items.forEach(function (it, i) {
+      var li = h('li'); if (it.href) { var a = h('a', '', it.label); a.href = it.href; li.appendChild(a); }
+      else { li.textContent = it.label; li.setAttribute('aria-current', 'page'); } ol.appendChild(li);
+    });
+  }
+
+  function show(c) {
+    var root = document.getElementById('project'); root.textContent = '';
+    var label = c.title || 'Project';
+    document.title = 'About ' + label + ' — Martin Nguyen';
+    crumbs([{ label: 'Home', href: '/' }, { label: label, href: '/?open=' + encodeURIComponent(c.id) }, { label: 'About ' + label }]);
+    var head = h('header', 'pp-head');
+    if (c.thumb && safeUrl(c.thumb)) { var i = h('img', 'pp-cover'); i.src = safeUrl(c.thumb); i.alt = c.thumbAlt || ''; head.appendChild(i); }
+    head.appendChild(h('h1', '', 'About ' + label));
+    if (c.desc) head.appendChild(h('p', 'pp-lead', c.desc));
+    var meta = h('div', 'pp-meta'); var m = c.modal || {};
+    [c.tag, m.role, m.platform, m.duration, m.programs, String(c.date || m.date || '').replace(/[\[\]]/g, '').replace(/^Date:\s*/i, '')]
+      .forEach(function (t) { if (t && String(t).trim()) meta.appendChild(h('span', 'pp-chip', String(t).trim())); });
+    if (meta.children.length) head.appendChild(meta);
+    root.appendChild(head);
+    var body = h('div', 'pp-body');
+    ((c.detail && c.detail.blocks) || []).forEach(function (b) { var f = BLOCKS[b.type]; var n = f && f(b); if (n) body.appendChild(n); });
+    if (!body.children.length) body.appendChild(h('p', 'pp-text', 'More details coming soon.'));
+    root.appendChild(body);
+    var back = h('a', 'pp-btn pp-btn--ghost', '← Back to ' + label); back.href = '/?open=' + encodeURIComponent(c.id); root.appendChild(h('div', 'pp-btnrow')).appendChild(back);
+  }
+
+  function notFound() {
+    document.getElementById('project').textContent = '';
+    document.getElementById('project').appendChild(h('p', 'pp-text', 'This page does not exist (yet).'));
+    crumbs([{ label: 'Home', href: '/' }, { label: 'Not found' }]);
+  }
+
+  fetch('/api/content').then(function (r) { return r.json(); }).then(function (d) {
+    var s = slug(), c = d.content && d.content.cards.filter(function (x) { return x.detail && x.detail.enabled && (x.detail.slug || x.id) === s; })[0];
+    if (c) show(c); else notFound();
+  }).catch(notFound);
+})();
