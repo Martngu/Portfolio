@@ -347,6 +347,28 @@
       }
     }
 
+    /* Extra buttons (2nd, 3rd...) + "Read more" page link — from data-buttons / data-detail */
+    document.querySelectorAll('.modal-extra').forEach(function (n) { n.remove(); });
+    if (mExtLink && !isComingSoon) {
+      let btns = [];
+      try { btns = JSON.parse(card.dataset.buttons || '[]').filter(function (b) { return b && b.url; }); } catch (e) {}
+      mExtLink.removeAttribute('download');
+      if (btns[0] && btns[0].type === 'download') mExtLink.setAttribute('download', '');
+      let anchor = mExtLink;
+      const addBtn = function (label, url, sameTab, download) {
+        const a = mExtLink.cloneNode(true);
+        a.removeAttribute('id'); a.classList.add('modal-extra');
+        const t = a.querySelector('#modal-ext-text');
+        if (t) { t.removeAttribute('id'); t.textContent = label; } else { a.textContent = label; }
+        a.href = url; a.style.display = 'inline-flex'; a.style.opacity = ''; a.style.pointerEvents = '';
+        if (sameTab) { a.removeAttribute('target'); } 
+        if (download) a.setAttribute('download', ''); else a.removeAttribute('download');
+        anchor.after(a); anchor = a;
+      };
+      btns.slice(1).forEach(function (b) { addBtn(b.label || 'Open', b.url, false, b.type === 'download'); });
+      if (card.dataset.detail) addBtn('Read more \u2192', '/p/' + encodeURIComponent(card.dataset.detail), true, false);
+    }
+
     /* For "Coming Soon" cards, show placeholder action buttons */
     if (isComingSoon) {
       if (mYtLink) {
@@ -499,12 +521,31 @@
      INIT
   ================================================================== */
 
-  document.addEventListener('DOMContentLoaded', function () {
+  /* Re-binds tabs/cards after the content loader (or edit mode) re-renders them. */
+  function reinit() {
     initTabs();
-    initCtaButton();
-    initModal();
     initCardClicks();
     initCardTilt();
+  }
+  window.PortfolioCards = { reinit: reinit, openModal: openModal };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    /* Wait for content-loader.js (falls back to static HTML on any failure). */
+    Promise.resolve(window.__portfolioReady).catch(function () {}).then(function () {
+      initTabs();
+      initCtaButton();
+      initModal();
+      initCardClicks();
+      initCardTilt();
+      /* Deep link from "Read more" pages: /?open=<card id> opens that card's popup */
+      var want = new URLSearchParams(location.search).get('open');
+      var target = want && Array.prototype.find.call(document.querySelectorAll('.card[data-card-id]'), function (c) { return c.dataset.cardId === want; });
+      if (target) {
+        var panel = target.closest('.tab-panel');
+        if (panel && window.portfolioActivateTab) window.portfolioActivateTab(panel.dataset.panel, false);
+        openModal(target);
+      }
+    });
   });
 
 }());

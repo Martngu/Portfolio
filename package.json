@@ -1,0 +1,1 @@
+{"name":"portfolio","private":true,"scripts":{"seed":"node scripts/extract-seed.js","dev":"wrangler pages dev . --d1=DB --r2=MEDIA"},"devDependencies":{"cheerio":"^1.0.0","wrangler":"^3.114.17"}}

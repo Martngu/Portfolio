@@ -1,0 +1,28 @@
+/* project.css — "Read more" pages (/p/<slug>) */
+.project-page { padding: 120px 0 80px; }
+.project-page .container { max-width: 860px; }
+.breadcrumb ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 28px; font-size: .9rem; color: var(--color-text-muted); }
+.breadcrumb li + li::before { content: "›"; margin-right: 8px; opacity: .6; }
+.breadcrumb a { color: var(--color-accent); text-decoration: none; } .breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb [aria-current] { color: var(--color-text); }
+.pp-cover { width: 100%; max-height: 380px; object-fit: cover; border-radius: 16px; border: 1px solid var(--color-border); margin-bottom: 24px; }
+.pp-head h1 { margin: 0 0 10px; font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.15; }
+.pp-lead { margin: 0 0 16px; font-size: 1.1rem; color: var(--color-text-muted); }
+.pp-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.pp-chip { padding: 5px 12px; border-radius: 999px; font-size: .78rem; background: var(--color-accent-dim); border: 1px solid var(--color-accent-glow); color: var(--color-accent); }
+.pp-body { margin: 32px 0; display: grid; gap: 22px; }
+.pp-h { margin: 14px 0 0; color: var(--color-accent); }
+.pp-text p { margin: 0 0 14px; line-height: 1.75; color: var(--color-text); }
+.pp-quote { margin: 0; padding: 14px 20px; border-left: 3px solid var(--color-accent); background: var(--color-card); border-radius: 0 12px 12px 0; font-style: italic; }
+.pp-quote cite { display: block; margin-top: 8px; font-size: .85rem; color: var(--color-text-muted); font-style: normal; }
+.pp-fig { margin: 0; } .pp-fig img { width: 100%; border-radius: 14px; border: 1px solid var(--color-border); }
+.pp-fig figcaption { margin-top: 8px; font-size: .85rem; color: var(--color-text-muted); text-align: center; }
+.pp-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.pp-gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; border: 1px solid var(--color-border); }
+.pp-video { position: relative; aspect-ratio: 16/9; } .pp-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 14px; }
+.pp-list { list-style: disc; margin: 0; padding-left: 22px; line-height: 1.8; }
+.pp-hr { border: 0; border-top: 1px solid var(--color-border); width: 100%; }
+.pp-btnrow { display: flex; flex-wrap: wrap; gap: 10px; }
+.pp-btn { display: inline-flex; align-items: center; padding: 11px 22px; border-radius: 999px; background: var(--color-accent); color: #031200; font-weight: 700; text-decoration: none; }
+.pp-btn:hover { box-shadow: var(--shadow-glow); }
+.pp-btn--ghost { background: transparent; color: var(--color-text); border: 1px solid var(--color-border); }

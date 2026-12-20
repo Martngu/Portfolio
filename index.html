@@ -38,6 +38,7 @@
     />
     <meta name="twitter:description" content="Portfolio of Martin Nguyen." />
 
+    <link rel="preload" as="image" href="assets/images/profile.jpg" fetchpriority="high" />
     <title>Martin Nguyen - Game Designer & audio designer</title>
 
     <!-- Google Fonts: Inter (body) + Outfit, Plus Jakarta Sans & Space Grotesk (headings) -->
@@ -55,6 +56,7 @@
 
     <!-- Stylesheets (load order matters) -->
     <link rel="stylesheet" href="css/main.css" />
+    <link rel="stylesheet" href="css/admin.css" />
     <link rel="stylesheet" href="css/effects.css" />
     <link rel="stylesheet" href="css/cards.css" />
 
@@ -402,6 +404,8 @@
           -->
           <img
             src="assets/images/profile.jpg"
+            fetchpriority="high"
+            decoding="async"
             alt="Martin Nguyen  profile photo"
             width="600"
             height="800"
@@ -527,7 +531,8 @@
                 </div>
               </div>
             </article>
-          
+          
+
                         <!-- ---- PROJECT 1: Porto da Lua (2026 — latest) ---- -->
             <article
               class="card card--project glint-target card-stagger"
@@ -1561,8 +1566,10 @@
     <!-- ================================================================
        SCRIPTS - load order: effects then cards
        ================================================================ -->
+    <script src="js/content-loader.js"></script>
     <script src="js/effects.js"></script>
     <script src="js/cards.js"></script>
+    <script src="js/admin.js"></script>
     <script>
       document.getElementById("footer-year").textContent =
         new Date().getFullYear();

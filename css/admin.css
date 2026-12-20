@@ -1,0 +1,57 @@
+/* admin.css — owner UI only. Uses the site's design tokens from main.css. */
+.admin-tab { position: fixed; left: 0; bottom: 96px; z-index: 900; display: flex; align-items: center; height: 44px; width: 10px;
+  padding: 0; border: 0; border-radius: 0 10px 10px 0; background: var(--color-accent); color: #031200; font: 700 13px/1 inherit;
+  cursor: pointer; overflow: hidden; opacity: .75; transition: width .25s ease, opacity .2s, box-shadow .25s; }
+.admin-tab:hover, .admin-tab:focus-visible { width: 92px; opacity: 1; box-shadow: var(--shadow-glow); outline: none; }
+.admin-tab__label { padding-left: 16px; white-space: nowrap; letter-spacing: .04em; }
+.admin-tab[hidden] { display: none; }
+
+.admin-overlay { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(0,0,0,.72); backdrop-filter: blur(4px); padding: 16px; }
+.admin-modal { width: min(420px, 100%); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; padding: 28px; color: var(--color-text); box-shadow: 0 24px 80px rgba(0,0,0,.6), 0 0 0 1px var(--color-accent-dim); }
+.admin-modal h2 { margin: 0 0 8px; font-size: 1.4rem; }
+.admin-hint { margin: 0 0 16px; color: var(--color-text-muted); font-size: .9rem; }
+.admin-field { display: block; margin-bottom: 14px; }
+.admin-field > span { display: block; margin-bottom: 6px; font-size: .8rem; color: var(--color-text-muted); }
+.admin-field input, .admin-field textarea, .admin-field select { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--color-border);
+  background: #070707; color: var(--color-text); font: inherit; }
+.admin-field input:focus, .admin-field textarea:focus, .admin-field select:focus { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.admin-error { min-height: 1.2em; margin: 0 0 8px; color: #ff6b6b; font-size: .85rem; }
+.admin-row { display: flex; gap: 10px; justify-content: flex-end; }
+.admin-btn { padding: 10px 18px; border: 0; border-radius: 999px; background: var(--color-accent); color: #031200; font: 700 .9rem inherit; cursor: pointer; }
+.admin-btn:disabled { opacity: .5; cursor: wait; }
+.admin-btn--ghost { background: transparent; color: var(--color-text); border: 1px solid var(--color-border); }
+.admin-btn--danger { background: #ff5f5f; color: #260000; }
+.admin-nav-link { color: var(--color-accent) !important; }
+
+/* ---------- edit mode ---------- */
+body.is-editing { padding-bottom: 76px; }
+.ed-bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1500; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+  max-width: calc(100vw - 24px); padding: 10px 14px; background: var(--color-surface); border: 1px solid var(--color-accent-glow); border-radius: 999px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.ed-bar__state { font-size: .8rem; color: var(--color-accent); margin-right: 6px; }
+.ed-bar__state.dirty { color: #ffc14d; }
+.ed-small { padding: 7px 14px !important; font-size: .8rem !important; }
+.card.is-editable { outline: 1px dashed var(--color-accent-glow); outline-offset: 3px; cursor: pointer; }
+.card.ed-dragging { opacity: .4; } .card.ed-over, .tab-btn.ed-over { outline: 2px solid var(--color-accent); }
+.ed-tools { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; gap: 4px; padding: 4px; background: rgba(0,0,0,.82); border-radius: 10px; }
+.ed-tool { width: 30px; height: 30px; border: 0; border-radius: 8px; background: #1b1b1b; color: var(--color-text); cursor: pointer; font-size: 14px; }
+.ed-tool:hover { background: var(--color-accent); color: #031200; }
+.card.is-editable { position: relative; }
+.ed-add { min-height: 140px; border: 2px dashed var(--color-accent-glow); border-radius: 16px; background: transparent; color: var(--color-accent); font: 700 1rem inherit; cursor: pointer; }
+.ed-add:hover { background: var(--color-accent-dim); }
+.ed-editable-text { outline: 1px dashed var(--color-accent-glow); }
+
+.ed-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1800; width: min(460px, 100vw); display: flex; flex-direction: column; background: var(--color-surface);
+  border-left: 1px solid var(--color-accent-glow); transform: translateX(105%); transition: transform .25s ease; color: var(--color-text); }
+.ed-drawer.open { transform: none; box-shadow: -20px 0 60px rgba(0,0,0,.6); }
+.ed-drawer__head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--color-border); }
+.ed-drawer__body { flex: 1; overflow-y: auto; padding: 8px 16px 90px; }
+.ed-section { border-bottom: 1px solid var(--color-border); padding: 10px 0; }
+.ed-section > summary { cursor: pointer; font-weight: 700; padding: 6px 0 12px; color: var(--color-accent); }
+.ed-check { display: block; margin: 4px 0 14px; font-size: .9rem; }
+.ed-urlrow { display: flex; gap: 8px; align-items: flex-end; } .ed-urlrow .admin-field { flex: 1; }
+.ed-urlrow .admin-btn { margin-bottom: 14px; }
+.ed-btnbox { padding: 12px; margin-bottom: 12px; border: 1px solid var(--color-border); border-radius: 12px; background: #0a0a0a; }
+.ed-btnbox .admin-field { margin-bottom: 10px; }
+.ed-toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 3000; padding: 10px 18px; border-radius: 999px; background: var(--color-accent); color: #031200; font-weight: 700; }
+.ed-toast--bad { background: #ff5f5f; color: #260000; }
+@media (max-width: 600px) { .ed-bar { border-radius: 16px; } }
