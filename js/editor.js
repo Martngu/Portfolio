@@ -23,7 +23,12 @@
     if (skipRender) return;
     clearTimeout(tmr); tmr = setTimeout(rerender, 180);
   }
-  function rerender() { PF.renderAll(draft, activeTab()); decorate(); window.PortfolioCards.reinit(); }
+  function rerender() {
+    PF.renderAll(draft, activeTab()); decorate(); window.PortfolioCards.reinit();
+    // Safety net: never leave cards stuck in their hidden "before reveal" state while editing.
+    var cs = document.querySelectorAll('.card-stagger'); cs.forEach(function (c) { c.classList.add('no-transition', 'is-visible'); });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { cs.forEach(function (c) { c.classList.remove('no-transition'); }); }); });
+  }
 
   /* ---------- decorate cards while editing ---------- */
   function decorate() {
@@ -250,9 +255,24 @@
     function btn(label, fn, cls) { var b = h('button', 'admin-btn ' + (cls || 'admin-btn--ghost') + ' ed-small', label); b.type = 'button'; b.onclick = fn; bar.appendChild(b); return b; }
     btn('Tabs', openTabs);
     btn('Page heading', function () { var v = prompt('Heading above the tabs:', draft.heading || ''); if (v != null) { draft.heading = v; touch(); } });
+    btn('Password', openPassword);
     btn('Save', save, ''); btn('Discard', discard); btn('Exit', exit);
     btn('Log out', function () { if (dirty && !confirm('Unsaved changes will be lost. Log out?')) return; window.PortfolioAdmin.logout(); });
     document.body.appendChild(bar);
+  }
+  function openPassword() {
+    var o = h('div', 'ed-modal'), box = h('div', 'ed-btnbox'); o.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center';
+    box.style.cssText = 'background:#111;border:1px solid #2a2a2a;border-radius:14px;padding:22px;width:min(380px,92vw)';
+    box.appendChild(h('h3', '', 'Change password'));
+    var cur = field(box, 'Current password', '', function () {}, { type: 'password' });
+    var nw = field(box, 'New password (min 10 characters)', '', function () {}, { type: 'password' });
+    var row = h('div', 'admin-row'), ok = h('button', 'admin-btn ed-small', 'Change'), no = h('button', 'admin-btn admin-btn--ghost ed-small', 'Cancel');
+    ok.type = no.type = 'button'; no.onclick = function () { o.remove(); };
+    ok.onclick = function () {
+      api('/api/auth/password', 'POST', { current: cur.value, next: nw.value })
+        .then(function () { toast('Password changed ✓'); o.remove(); }).catch(function (e) { toast(e.message, true); });
+    };
+    row.appendChild(ok); row.appendChild(no); box.appendChild(row); o.appendChild(box); document.body.appendChild(o); cur.focus();
   }
   function syncBar() { var s = document.getElementById('ed-state'); if (s) { s.textContent = dirty ? 'Unsaved changes' : 'Editing'; s.classList.toggle('dirty', dirty); } }
 
@@ -282,13 +302,16 @@
     enter: function (state, apiFn) {
       if (document.body.classList.contains('is-editing')) return;
       api = apiFn;
-      (PF.content ? Promise.resolve(PF.content) : fetch('/seed/content.json').then(function (r) { return r.json(); })).then(function (c) {
-        draft = clone(c); saved = clone(c); draft.tabs = draft.tabs || []; draft.cards = draft.cards || [];
+      var src = PF.content ? Promise.resolve(PF.content)
+        : fetch('/seed/content.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('seed/content.json missing (' + r.status + ')'); return r.json(); });
+      src.then(function (c) {
+        if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards) || !c.cards.length) throw new Error('no cards found in the starting content');
+        draft = clone(c); saved = clone(c);
         document.body.classList.add('is-editing'); buildBar(); rerender();
         window.addEventListener('beforeunload', guard);
         document.addEventListener('click', blockClicks, true); document.addEventListener('keydown', blockClicks, true);
         if (!PF.content) toast('First save will copy your current site into the database.');
-      });
+      }).catch(function (e) { toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
     exit: exit, upload: upload
   };

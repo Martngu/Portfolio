@@ -32,3 +32,9 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 - Uploads: `shrink()` in `js/editor.js` resizes jpeg/png/webp to max 2000px WebP before upload.
 - Hero `profile.jpg`: preload + fetchpriority=high. `_headers` adds cache rules. NOT yet re-tested with wrangler.
 - Reminder: `assets/` was not in the zip; `profile.jpg` itself should be compressed (<200 KB).
+
+## Session 3 (latest)
+- wrangler.toml now has the real D1 id (cf1f8f21-49cc-4094-b7e1-4d8faa7b022d). Tables already created in D1 via console. R2 bucket `portfolio-media` + secret `SETUP_CODE` set by owner in Cloudflare.
+- Owner reported: on the live site, edit mode showed tabs + bar but NO cards. Could not reproduce locally (python http.server + mocked /api; 22 cards render, drag/drawer work). Added: error toast if `/seed/content.json` fails, forced `is-visible` on cards in `rerender()`. If it still happens, ask for the toast text / browser console, and check that `seed/content.json` was pushed to the repo.
+- Change password: `functions/api/auth/password.js` + `openPassword()` in editor.js.
+- Not yet tested with real wrangler (only mocked API).

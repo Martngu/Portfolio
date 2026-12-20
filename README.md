@@ -26,3 +26,6 @@ npx wrangler pages dev . --port 8788
 ```
 Forgot your password? Delete the user row in the D1 console (`DELETE FROM users; DELETE FROM sessions;`) and register again.
 If the database is ever empty, the site falls back to the static cards in `index.html`.
+
+## Change password
+Edit mode → **Password** (needs your current password; other sessions are logged out).
