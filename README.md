@@ -16,6 +16,7 @@ Static site + Cloudflare Pages Functions + D1 (database) + R2 (images). Visitors
 - ← → move a card, drag a card to reorder or onto another tab, ⧉ duplicate, ✕ delete, **+ Add card**.
 - **Tabs** manages tabs; **Page heading** edits the line above the tabs.
 - In a card: tick **Give this card its own page** → a *Read more* button appears in the popup and the page lives at `/p/<address>`. Build it from blocks (heading, text, image, gallery, YouTube, button, list, quote, divider). Breadcrumb: *Home › Card › About Card*.
+- **Save** writes to the database and adds an entry to the change log (`/changelog`, owner only; Restore any earlier version).
 - **Save** writes to the database. **Discard** reverts to last save. Nothing is public until you save.
 
 ## Local development

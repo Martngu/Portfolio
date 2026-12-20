@@ -1,0 +1,125 @@
+/* project-editor.js — edit a "Read more" page directly on the page itself (owner only).
+   Loaded lazily by admin.js after editor.js. Works on a draft copy of the whole site document; Save PUTs it. */
+(function () {
+  'use strict';
+  var P = window.PortfolioProject, ED = window.PortfolioEditor, h = P.h, api, draft, saved, card, dirty = false, bar, barSave, root;
+  var TYPES = [['heading', 'Heading'], ['text', 'Text'], ['image', 'Image'], ['gallery', 'Gallery'], ['video', 'YouTube'], ['button', 'Button'], ['list', 'List'], ['quote', 'Quote'], ['divider', 'Divider']];
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function toast(m, bad) { ED.toast(m, bad); }
+  function touch() { dirty = true; sync(); }
+  function sync() {
+    var st = document.getElementById('pe-state'); if (st) { st.textContent = dirty ? 'Unsaved changes' : 'Editing page'; st.classList.toggle('dirty', dirty); }
+    if (barSave) { barSave.textContent = dirty ? 'Save changes ●' : 'Saved ✓'; barSave.classList.toggle('ed-dirty', dirty); }
+  }
+  function btn(parent, label, fn, cls) { var b = h('button', 'admin-btn ' + (cls || 'admin-btn--ghost') + ' ed-small', label); b.type = 'button'; b.onclick = fn; parent.appendChild(b); return b; }
+  function grow(t) { t.style.height = 'auto'; t.style.height = Math.max(60, t.scrollHeight + 2) + 'px'; }
+  function input(parent, cls, value, ph, set) { var i = h('input', cls); i.type = 'text'; i.value = value || ''; i.placeholder = ph || ''; i.oninput = function () { set(i.value); touch(); }; parent.appendChild(i); return i; }
+  function area(parent, cls, value, ph, set) {
+    var t = h('textarea', cls); t.value = value || ''; t.placeholder = ph || ''; t.rows = 2;
+    t.oninput = function () { set(t.value); grow(t); touch(); }; parent.appendChild(t); setTimeout(function () { grow(t); }, 0); return t;
+  }
+  function blocks() { card.detail.blocks = card.detail.blocks || []; return card.detail.blocks; }
+
+  function editBlock(b, wrap, redraw) {
+    if (b.type === 'heading') {
+      var row = h('div', 'pe-row'); input(row, 'pe-in pe-heading' + (b.level === 3 ? ' pe-h3' : ''), b.text, 'Heading…', function (v) { b.text = v; });
+      var lv = h('button', 'admin-btn admin-btn--ghost ed-small', b.level === 3 ? 'H3' : 'H2'); lv.type = 'button';
+      lv.onclick = function () { b.level = b.level === 3 ? 2 : 3; touch(); redraw(); }; row.appendChild(lv); wrap.appendChild(row);
+    }
+    if (b.type === 'text') area(wrap, 'pe-in pe-text', b.text, 'Write your text here… (blank line = new paragraph)', function (v) { b.text = v; });
+    if (b.type === 'quote') { area(wrap, 'pe-in pe-quote', b.text, 'Quote…', function (v) { b.text = v; }); input(wrap, 'pe-in pe-small', b.cite, 'Who said it (optional)', function (v) { b.cite = v; }); }
+    if (b.type === 'list') area(wrap, 'pe-in pe-text', (b.items || []).join('\n'), 'One bullet per line…', function (v) { b.items = v.split('\n').filter(function (x) { return x.trim(); }); });
+    if (b.type === 'image') {
+      var im = h('img', 'pe-img'); if (b.src) im.src = b.src; wrap.appendChild(im);
+      var r = h('div', 'pe-row');
+      btn(r, b.src ? 'Replace image' : 'Upload image', function () { ED.upload('image/*', function (u) { b.src = u; touch(); redraw(); }); }, '');
+      input(r, 'pe-in pe-small', b.src, 'or paste image URL', function (v) { b.src = v; im.src = v; }); wrap.appendChild(r);
+      input(wrap, 'pe-in pe-small', b.caption, 'Caption (optional)', function (v) { b.caption = v; }); input(wrap, 'pe-in pe-small', b.alt, 'Alt text (describe the image)', function (v) { b.alt = v; });
+    }
+    if (b.type === 'gallery') {
+      b.images = b.images || []; var g = h('div', 'pe-gal');
+      b.images.forEach(function (src, i) {
+        var f = h('div', 'pe-gitem'), im2 = h('img'); im2.src = src; f.appendChild(im2);
+        var x = h('button', 'ed-tool pe-gx', '✕'); x.type = 'button'; x.onclick = function () { b.images.splice(i, 1); touch(); redraw(); }; f.appendChild(x); g.appendChild(f);
+      });
+      wrap.appendChild(g); var gr = h('div', 'pe-row');
+      btn(gr, '+ Upload image', function () { ED.upload('image/*', function (u) { b.images.push(u); touch(); redraw(); }); }, '');
+      input(gr, 'pe-in pe-small', '', 'or paste URL and press Enter', function () {}).onkeydown = function (e) { if (e.key === 'Enter' && e.target.value.trim()) { b.images.push(e.target.value.trim()); touch(); redraw(); } };
+      wrap.appendChild(gr);
+    }
+    if (b.type === 'video') {
+      input(wrap, 'pe-in', b.url, 'Paste a YouTube link…', function (v) { b.url = v; });
+      var id = P.ytId(b.url); if (id) { var pv = h('div', 'pp-video'), f = h('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; f.title = 'Video'; pv.appendChild(f); wrap.appendChild(pv); }
+      wrap.firstChild.onchange = redraw;
+    }
+    if (b.type === 'button') {
+      var br = h('div', 'pe-row'); input(br, 'pe-in pe-small', b.label, 'Button text', function (v) { b.label = v; }); input(br, 'pe-in pe-small', b.url, 'Link URL', function (v) { b.url = v; }); wrap.appendChild(br);
+      var br2 = h('div', 'pe-row'); btn(br2, 'Upload file (PDF/zip)', function () { ED.upload('.pdf,.zip,image/*', function (u) { b.url = u; b.download = true; touch(); redraw(); }); }, '');
+      var l = h('label', 'ed-check'), cb = h('input'); cb.type = 'checkbox'; cb.checked = b.download === true; cb.onchange = function () { b.download = cb.checked; touch(); };
+      l.appendChild(cb); l.appendChild(document.createTextNode(' Download link')); br2.appendChild(l); wrap.appendChild(br2);
+    }
+    if (b.type === 'divider') wrap.appendChild(h('hr', 'pp-hr'));
+  }
+
+  function adder(at, redraw) {
+    var box = h('div', 'pe-add'), open = h('button', 'pe-plus', '+ Add block here'); open.type = 'button';
+    open.onclick = function () {
+      box.textContent = ''; box.classList.add('open');
+      TYPES.forEach(function (t) {
+        var c = h('button', 'pe-chip', t[1]); c.type = 'button';
+        c.onclick = function () { var nb = { type: t[0] }; if (t[0] === 'gallery') nb.images = []; if (t[0] === 'list') nb.items = []; blocks().splice(at, 0, nb); touch(); redraw(); };
+        box.appendChild(c);
+      });
+      var x = h('button', 'pe-chip pe-chip--x', 'Cancel'); x.type = 'button'; x.onclick = redraw; box.appendChild(x);
+    };
+    box.appendChild(open); return box;
+  }
+
+  function draw() {
+    P.show(card);
+    var body = root.querySelector('.pp-body'); if (!body) { body = h('div', 'pp-body'); root.appendChild(body); }
+    body.textContent = ''; body.classList.add('pe-body');
+    var redraw = draw2;
+    function draw2() { var y = window.scrollY; draw(); window.scrollTo(0, y); }
+    body.appendChild(adder(0, redraw));
+    blocks().forEach(function (b, i) {
+      var wrap = h('section', 'pe-block'), tb = h('div', 'pe-tb');
+      tb.appendChild(h('span', 'pe-type', (TYPES.filter(function (t) { return t[0] === b.type; })[0] || [0, b.type])[1]));
+      [['↑', 'Move up', -1], ['↓', 'Move down', 1]].forEach(function (d) {
+        var x = h('button', 'ed-tool', d[0]); x.type = 'button'; x.title = d[1];
+        x.onclick = function () { var j = i + d[2]; if (j < 0 || j >= blocks().length) return; blocks().splice(j, 0, blocks().splice(i, 1)[0]); touch(); redraw(); }; tb.appendChild(x);
+      });
+      var del = h('button', 'ed-tool', '✕'); del.type = 'button'; del.title = 'Delete block'; del.onclick = function () { blocks().splice(i, 1); touch(); redraw(); }; tb.appendChild(del);
+      wrap.appendChild(tb); editBlock(b, wrap, redraw); body.appendChild(wrap); body.appendChild(adder(i + 1, redraw));
+    });
+    if (!blocks().length) body.insertBefore(h('p', 'pp-text pe-empty', 'This page is empty. Use “+ Add block here” to add a heading, text, images, a YouTube video or a button.'), body.firstChild);
+  }
+
+  function save() {
+    return api('/api/content', 'PUT', draft).then(function () { saved = clone(draft); dirty = false; sync(); toast('Saved ✓'); return true; })
+      .catch(function (e) { toast(e.status === 401 ? 'Session expired — log in again' : e.message, true); return false; });
+  }
+  function guard(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } }
+
+  window.PortfolioProjectEditor = {
+    enter: function (state, apiFn) {
+      if (document.body.classList.contains('is-editing-page')) return;
+      api = apiFn; ED.setApi(apiFn); root = document.getElementById('project');
+      P.ready.then(function () {
+        if (!P.content || !P.card) { toast('This page is not saved yet. Open the card on the home page, tick “Give this card its own page”, press Save, then come back.', true); return; }
+        draft = clone(P.content); saved = clone(P.content);
+        card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0];
+        document.body.classList.add('is-editing-page');
+        bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing page'); st.id = 'pe-state'; bar.appendChild(st);
+        barSave = btn(bar, 'Save changes', save, 'ed-save');
+        btn(bar, 'Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; draft = clone(saved); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; dirty = false; sync(); draw(); });
+        btn(bar, 'Edit card details', function () { go('/?edit=1&card=' + encodeURIComponent(card.id)); });
+        btn(bar, 'History', function () { window.open('/changelog', '_blank'); });
+        btn(bar, 'Exit', function () { go(location.pathname); });
+        document.body.appendChild(bar); window.addEventListener('beforeunload', guard); sync(); draw();
+      });
+    },
+    exit: function () { go(location.pathname); }
+  };
+  function go(url) { if (dirty && !confirm('You have unsaved changes. Leave anyway?')) return; dirty = false; location.href = url; }
+})();

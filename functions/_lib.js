@@ -87,3 +87,36 @@ export const clearFails = (env, request) =>
 
 // Only this address may register or log in (override with the ALLOWED_EMAIL variable).
 export const allowedEmail = (env) => String(env.ALLOWED_EMAIL || 'martin.nguyen.hkn@gmail.com').trim().toLowerCase();
+
+// ---- Change log (like git history for the site content) ----
+export const ensureLog = (env) => env.DB.prepare(
+  'CREATE TABLE IF NOT EXISTS changelog (id INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, summary TEXT NOT NULL, snapshot TEXT NOT NULL)'
+).run();
+
+const GROUPS = [['title', 'title'], ['desc', 'description'], ['tag', 'tag'], ['date', 'date'], ['thumb', 'thumbnail'], ['thumbAlt', 'thumbnail'],
+  ['comingSoon', 'coming-soon flag'], ['style', 'style'], ['tab', 'tab'], ['modal', 'popup details'], ['youtube', 'video'], ['buttons', 'buttons'], ['detail', 'read-more page']];
+export function summarize(oldC, newC) {
+  if (!oldC) return 'First save — site copied into the database';
+  const out = [], q = (s) => '“' + String(s || 'Untitled') + '”';
+  const om = new Map((oldC.cards || []).map((c) => [c.id, c])), nm = new Map((newC.cards || []).map((c) => [c.id, c]));
+  for (const c of newC.cards || []) if (!om.has(c.id)) out.push('Added card ' + q(c.title));
+  for (const c of oldC.cards || []) if (!nm.has(c.id)) out.push('Deleted card ' + q(c.title));
+  for (const c of newC.cards || []) {
+    const o = om.get(c.id); if (!o) continue;
+    const ch = [...new Set(GROUPS.filter(([k]) => JSON.stringify(o[k]) !== JSON.stringify(c[k])).map(([, l]) => l))];
+    if (ch.length) out.push('Edited ' + q(c.title) + ' (' + ch.join(', ') + ')');
+  }
+  const oi = (oldC.cards || []).filter((c) => nm.has(c.id)).map((c) => c.id).join(), ni = (newC.cards || []).filter((c) => om.has(c.id)).map((c) => c.id).join();
+  if (oi !== ni) out.push('Reordered cards');
+  if (JSON.stringify(oldC.tabs) !== JSON.stringify(newC.tabs)) out.push('Changed tabs');
+  if ((oldC.heading || '') !== (newC.heading || '')) out.push('Changed page heading');
+  return out.length ? out.slice(0, 12).join('\n') + (out.length > 12 ? '\n…and ' + (out.length - 12) + ' more' : '') : 'Saved (no visible changes)';
+}
+export async function logChange(env, oldC, newText, newC, prefix) {
+  try {
+    await ensureLog(env);
+    const summary = (prefix ? prefix + '\n' : '') + summarize(oldC, newC);
+    await env.DB.prepare('INSERT INTO changelog(created_at,summary,snapshot) VALUES(?,?,?)').bind(Math.floor(Date.now() / 1000), summary, newText).run();
+    await env.DB.prepare('DELETE FROM changelog WHERE id NOT IN (SELECT id FROM changelog ORDER BY id DESC LIMIT 60)').run();
+  } catch (e) { /* logging must never block a save */ }
+}

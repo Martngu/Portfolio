@@ -38,3 +38,11 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 - Owner reported: on the live site, edit mode showed tabs + bar but NO cards. Could not reproduce locally (python http.server + mocked /api; 22 cards render, drag/drawer work). Added: error toast if `/seed/content.json` fails, forced `is-visible` on cards in `rerender()`. If it still happens, ask for the toast text / browser console, and check that `seed/content.json` was pushed to the repo.
 - Change password: `functions/api/auth/password.js` + `openPassword()` in editor.js.
 - Not yet tested with real wrangler (only mocked API).
+
+## Session 4 (latest) — UX overhaul
+- Owner feedback: edit UI was a messy sidebar, descriptions too long, couldn't "go inside" a card, Read more didn't work, wanted Save at bottom + a git-like change log page.
+- Done: see M10–M13 in MILESTONES.md. Key files: `js/editor.js` (home edit mode, dialogs), `js/project-editor.js` (inline page editor), `js/changelog.js` + `changelog.html`, `functions/api/changelog.js`, `functions/_lib.js` (summarize/logChange), `css/admin.css` (edit v2 styles), `css/project.css` (pe-*, cl-*).
+- Gotcha fixed: a helper named `select()` already existed in editor.js — card selection function is `selectCard()`. Don't reuse names (all functions are hoisted in one IIFE).
+- Edit mode on /p pages: admin.js detects `window.PortfolioProject` and lazy-loads editor.js (for upload/toast) then project-editor.js.
+- Deep link: `/?edit=1&card=<id>` opens that card's editor (Read more tab).
+- Still NOT verified on real Cloudflare Pages (pretty-URL redirect fix is untested live). If /p/<slug> fails live, check the Pages function log and that the card was Saved with "Give this card its own page" ticked.

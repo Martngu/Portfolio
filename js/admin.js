@@ -78,9 +78,18 @@
 
   function onHome() { return !!document.querySelector('.tab-bar'); }
   function toggleEdit() {
+    if (window.PortfolioProject) {
+      if (window.PortfolioProjectEditor && document.body.classList.contains('is-editing-page')) { window.PortfolioProjectEditor.exit(); return; }
+      loadScript('/js/editor.js').then(function () { return loadScript('/js/project-editor.js'); }).then(function () { window.PortfolioProjectEditor.enter(state, api); }); return;
+    }
     if (!onHome()) { location.href = '/?edit=1'; return; }
     if (document.body.classList.contains('is-editing')) { window.PortfolioEditor && window.PortfolioEditor.exit(); return; }
     loadEditor().then(function () { window.PortfolioEditor.enter(state, api); });
+  }
+  var scripts = {};
+  function loadScript(src) {
+    if (scripts[src]) return scripts[src];
+    return (scripts[src] = new Promise(function (res, rej) { var t = document.createElement('script'); t.src = src; t.onload = res; t.onerror = function () { delete scripts[src]; rej(); }; document.head.appendChild(t); }));
   }
   var editorP;
   function loadEditor() {
@@ -92,7 +101,7 @@
     return editorP;
   }
   function enterIfRequested(force) {
-    if (state.loggedIn && onHome() && (force || /[?&]edit=1/.test(location.search))) toggleEdit();
+    if (state.loggedIn && (onHome() || window.PortfolioProject) && (force || /[?&]edit=1/.test(location.search))) toggleEdit();
   }
 
   function refresh() {
