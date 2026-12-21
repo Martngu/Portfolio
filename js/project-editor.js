@@ -8,6 +8,7 @@
   function toast(m, bad) { ED.toast(m, bad); }
   function touch() { dirty = true; sync(); }
   function sync() {
+    var vr = document.getElementById('pe-ver'); if (vr) vr.textContent = 'v' + ED.build + (ED.getVer() != null ? ' · saved #' + ED.getVer() : '');
     var st = document.getElementById('pe-state'); if (st) { st.textContent = dirty ? 'Unsaved changes' : 'Editing page'; st.classList.toggle('dirty', dirty); }
     if (barSave) { barSave.textContent = dirty ? 'Save changes ●' : 'Saved ✓'; barSave.classList.toggle('ed-dirty', dirty); }
   }
@@ -96,7 +97,7 @@
   }
 
   function save() {
-    return api('/api/content', 'PUT', draft).then(function () { saved = clone(draft); dirty = false; sync(); toast('Saved ✓'); return true; })
+    return api('/api/content', 'PUT', draft).then(function (r) { saved = clone(draft); dirty = false; if (r && r.version != null) ED.setVer(r.version); sync(); toast('Saved ✓ (version #' + ED.getVer() + ')'); return true; })
       .catch(function (e) { toast(e.status === 401 ? 'Session expired — log in again' : e.message, true); return false; });
   }
   function guard(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } }
@@ -111,6 +112,7 @@
         card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0];
         document.body.classList.add('is-editing-page');
         bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing page'); st.id = 'pe-state'; bar.appendChild(st);
+        ED.setVer(P.version != null ? P.version : null); var vr = h('span', 'ed-ver'); vr.id = 'pe-ver'; bar.appendChild(vr);
         barSave = btn(bar, 'Save changes', save, 'ed-save');
         btn(bar, 'Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; draft = clone(saved); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; dirty = false; sync(); draw(); });
         btn(bar, 'Edit card details', function () { go('/?edit=1&card=' + encodeURIComponent(card.id)); });

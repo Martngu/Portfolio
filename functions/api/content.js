@@ -1,9 +1,13 @@
-import { json, requireAdmin, logChange } from '../_lib.js';
+import { json, requireAdmin, logChange, getUser, currentVersion } from '../_lib.js';
 // Public read. Returns {content:null} until the first save (site then shows its static HTML).
-export async function onRequestGet({ env }) {
+// Hidden cards are removed here for everyone except the logged-in owner, so visitors can't even see them in the JSON.
+export async function onRequestGet({ request, env }) {
   const row = await env.DB.prepare("SELECT json,updated_at FROM content WHERE key='site'").first();
-  return json({ content: row ? JSON.parse(row.json) : null, updatedAt: row ? row.updated_at : null },
-    200, { 'cache-control': 'no-cache' });
+  let content = row ? JSON.parse(row.json) : null, version = null;
+  const owner = await getUser(request, env);
+  if (content && !owner) content.cards = content.cards.filter((c) => !c.hidden);
+  if (owner) version = await currentVersion(env);
+  return json({ content, updatedAt: row ? row.updated_at : null, version }, 200, { 'cache-control': 'private, no-store' });
 }
 // Admin write: replaces the whole document and records a change-log entry.
 export async function onRequestPut({ request, env }) {
@@ -18,5 +22,5 @@ export async function onRequestPut({ request, env }) {
     "INSERT INTO content(key,json,updated_at) VALUES('site',?,?) ON CONFLICT(key) DO UPDATE SET json=excluded.json,updated_at=excluded.updated_at"
   ).bind(text, Math.floor(Date.now() / 1000)).run();
   if (!prev || prev.json !== text) await logChange(env, old, text, c);
-  return json({ ok: true });
+  return json({ ok: true, version: await currentVersion(env) });
 }

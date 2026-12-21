@@ -2,6 +2,8 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
+  var BUILD = '4.1';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
   /* ---------- tiny helpers ---------- */
@@ -24,7 +26,7 @@
     clearTimeout(tmr); tmr = setTimeout(rerender, 180);
   }
   function rerender() {
-    PF.renderAll(draft, activeTab()); decorate(); window.PortfolioCards.reinit();
+    PF.renderAll(draft, activeTab(), true); decorate(); window.PortfolioCards.reinit();
     // Safety net: never leave cards stuck in their hidden "before reveal" state while editing.
     var cs = document.querySelectorAll('.card-stagger'); cs.forEach(function (c) { c.classList.add('no-transition', 'is-visible'); });
     requestAnimationFrame(function () { requestAnimationFrame(function () { cs.forEach(function (c) { c.classList.remove('no-transition'); }); }); });
@@ -55,6 +57,12 @@
       var open = h('button', 'ed-open', '✎ Open & edit this card'); open.type = 'button';
       open.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); openCardEditor(id); });
       el.appendChild(open);
+      var c0 = card(id), q = h('div', 'ed-quick');
+      var bl = h('button', c0 && c0.comingSoon ? 'on' : '', c0 && c0.comingSoon ? '◐ Blur: ON' : '◐ Blur: off'); bl.type = 'button'; bl.title = 'Temporarily blur this card with a “Coming soon” badge';
+      bl.onclick = function (e) { e.stopPropagation(); e.preventDefault(); var x = card(id); x.comingSoon = !x.comingSoon; touch(); };
+      var hd = h('button', 'warn' + (c0 && c0.hidden ? ' on' : ''), c0 && c0.hidden ? '🚫 Hidden' : '👁 Visible'); hd.type = 'button'; hd.title = 'Hide this card from visitors (you still see it here)';
+      hd.onclick = function (e) { e.stopPropagation(); e.preventDefault(); var x = card(id); x.hidden = !x.hidden; touch(); };
+      q.appendChild(bl); q.appendChild(hd); el.appendChild(q);
       el.addEventListener('dragstart', function (e) { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; el.classList.add('ed-dragging'); });
       el.addEventListener('dragend', function () { el.classList.remove('ed-dragging'); });
       el.addEventListener('dragover', function (e) { e.preventDefault(); el.classList.add('ed-over'); });
@@ -216,7 +224,8 @@
         field(g, 'Date label (shown on card)', c.date, function (v) { c.date = v; touch(); }, { placeholder: '[Date: 2026]' });
         select(g, 'Tab', c.tab, draft.tabs.map(function (t) { return [t.id, t.label]; }), function (v) { c.tab = v; touch(); });
         select(g, 'Style', c.style, [['project', 'Project'], ['composing', 'Composing']], function (v) { c.style = v; touch(); });
-        check(g, 'Mark as “Coming soon”', c.comingSoon, function (v) { c.comingSoon = v; touch(); });
+        check(g, 'Blur with “Coming soon” badge (temporary)', c.comingSoon, function (v) { c.comingSoon = v; touch(); });
+        check(g, 'Hide this card from visitors (I still see it)', c.hidden, function (v) { c.hidden = v; touch(); });
         full(field(g, 'Short description (shown on the card)', c.desc, function (v) { c.desc = v; touch(); }, { multiline: true, rows: 3 }).parentNode);
         var tw = full(h('div', 'ed-thumbrow')); g.appendChild(tw);
         var im = h('img', 'ed-thumbprev'); im.alt = ''; if (c.thumb) im.src = c.thumb; tw.appendChild(im);
@@ -321,6 +330,7 @@
   var barSave;
   function buildBar() {
     bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing'); st.id = 'ed-state'; bar.appendChild(st);
+    var vr = h('span', 'ed-ver'); vr.id = 'ed-ver'; bar.appendChild(vr);
     function btn(label, fn, cls) { var b = h('button', 'admin-btn ' + (cls || 'admin-btn--ghost') + ' ed-small', label); b.type = 'button'; b.onclick = fn; bar.appendChild(b); return b; }
     btn('Tabs', openTabs);
     btn('Page heading', function () { var v = prompt('Heading above the tabs:', draft.heading || ''); if (v != null) { draft.heading = v; touch(); } });
@@ -330,13 +340,15 @@
     btn('Log out', function () { if (dirty && !confirm('Unsaved changes will be lost. Log out?')) return; window.PortfolioAdmin.logout(); });
     document.body.appendChild(bar);
   }
+  function verText() { return 'v' + BUILD + (contentVer != null ? ' · saved #' + contentVer : ''); }
   function syncBar() {
+    var vr = document.getElementById('ed-ver'); if (vr) { vr.textContent = verText(); vr.title = 'Editor build v' + BUILD + ' (changes when I ship new code) · Content version #' + (contentVer || 0) + ' (changes on every Save; see History)'; }
     var st = document.getElementById('ed-state'); if (st) { st.textContent = dirty ? 'Unsaved changes' : 'Editing'; st.classList.toggle('dirty', dirty); }
     [barSave, dlgSave].forEach(function (b) { if (b) { b.textContent = dirty ? 'Save changes ●' : 'Saved ✓'; b.classList.toggle('ed-dirty', dirty); } });
   }
 
   function save() {
-    return api('/api/content', 'PUT', draft).then(function () { saved = clone(draft); dirty = false; syncBar(); toast('Saved ✓'); return true; })
+    return api('/api/content', 'PUT', draft).then(function (r) { saved = clone(draft); dirty = false; if (r && r.version != null) contentVer = r.version; syncBar(); toast('Saved ✓ (version #' + contentVer + ')'); return true; })
       .catch(function (e) { toast(e.status === 401 ? 'Session expired — log in again' : e.message, true); return false; });
   }
   function discard() {
@@ -350,7 +362,7 @@
   function guard(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } }
   function blockClicks(e) {   // in edit mode: click = select, double-click / Enter = open the editor (never the visitor popup)
     if (!document.body.classList.contains('is-editing')) return;
-    if (e.target.closest && e.target.closest('.ed-dlg, .ed-bar, .ed-tools, .ed-open, .ed-add')) return;
+    if (e.target.closest && e.target.closest('.ed-dlg, .ed-bar, .ed-tools, .ed-open, .ed-quick, .ed-add')) return;
     var el = e.target.closest && e.target.closest('.card[data-card-id]');
     if (!el) return;
     if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); e.stopPropagation(); return openCardEditor(el.dataset.cardId); }
@@ -367,14 +379,14 @@
         : fetch('/seed/content.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('seed/content.json missing (' + r.status + ')'); return r.json(); });
       src.then(function (c) {
         if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards) || !c.cards.length) throw new Error('no cards found in the starting content');
-        draft = clone(c); saved = clone(c);
-        document.body.classList.add('is-editing'); buildBar(); rerender();
+        draft = clone(c); saved = clone(c); contentVer = PF.version != null ? PF.version : null;
+        document.body.classList.add('is-editing'); buildBar(); syncBar(); rerender();
         window.addEventListener('beforeunload', guard);
         document.addEventListener('click', blockClicks, true); document.addEventListener('dblclick', blockClicks, true); document.addEventListener('keydown', blockClicks, true);
         if (!PF.content) toast('First save will copy your current site into the database.');
         var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, 'page');
       }).catch(function (e) { toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
-    exit: exit, upload: upload, toast: toast, setApi: function (a) { api = a; }
+    exit: exit, upload: upload, toast: toast, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
   };
 })();

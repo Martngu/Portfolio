@@ -838,24 +838,24 @@
    ============================================================ */
 
 /* Blur the thumbnail image on "Coming Soon" cards */
-.card--project.card--coming-soon .card__thumb--blur {
+.card--coming-soon .card__thumb--blur {
   position: relative;
   overflow: hidden;
 }
 
-.card--project.card--coming-soon .card__thumb--blur .card__thumb-img {
+.card--coming-soon .card__thumb--blur .card__thumb-img {
   filter: blur(10px) brightness(0.55) !important;
   transform: scale(1.15) !important;   /* Compensate for blur edge bleeding */
   transition: filter 0.4s ease, transform 0.5s ease !important;
 }
 
-.card--project.card--coming-soon:hover .card__thumb--blur .card__thumb-img {
+.card--coming-soon:hover .card__thumb--blur .card__thumb-img {
   filter: blur(7px) brightness(0.65) !important;
   transform: scale(1.18) !important;
 }
 
 /* "Coming Soon" badge centred on the blurred thumbnail */
-.card--project.card--coming-soon .card__coming-soon-badge {
+.card--coming-soon .card__coming-soon-badge {
   position: absolute;
   top: 50%;
   left: 50%;

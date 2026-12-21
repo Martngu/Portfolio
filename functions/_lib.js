@@ -94,7 +94,7 @@ export const ensureLog = (env) => env.DB.prepare(
 ).run();
 
 const GROUPS = [['title', 'title'], ['desc', 'description'], ['tag', 'tag'], ['date', 'date'], ['thumb', 'thumbnail'], ['thumbAlt', 'thumbnail'],
-  ['comingSoon', 'coming-soon flag'], ['style', 'style'], ['tab', 'tab'], ['modal', 'popup details'], ['youtube', 'video'], ['buttons', 'buttons'], ['detail', 'read-more page']];
+  ['comingSoon', 'coming-soon flag'], ['style', 'style'], ['tab', 'tab'], ['modal', 'popup details'], ['youtube', 'video'], ['buttons', 'buttons'], ['detail', 'read-more page'], ['hidden', 'visibility']];
 export function summarize(oldC, newC) {
   if (!oldC) return 'First save — site copied into the database';
   const out = [], q = (s) => '“' + String(s || 'Untitled') + '”';
@@ -119,4 +119,8 @@ export async function logChange(env, oldC, newText, newC, prefix) {
     await env.DB.prepare('INSERT INTO changelog(created_at,summary,snapshot) VALUES(?,?,?)').bind(Math.floor(Date.now() / 1000), summary, newText).run();
     await env.DB.prepare('DELETE FROM changelog WHERE id NOT IN (SELECT id FROM changelog ORDER BY id DESC LIMIT 60)').run();
   } catch (e) { /* logging must never block a save */ }
+}
+
+export async function currentVersion(env) {
+  try { await ensureLog(env); const r = await env.DB.prepare('SELECT MAX(id) AS v FROM changelog').first(); return (r && r.v) || 0; } catch { return 0; }
 }

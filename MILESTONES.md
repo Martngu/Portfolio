@@ -22,3 +22,4 @@ Definition of done for each milestone: works locally with `npx wrangler pages de
 - [x] **M13 Change log** — every Save is recorded (summary + snapshot, last 60) in D1 table `changelog` (auto-created). `/changelog` page (owner only) lists versions with Restore. API: `functions/api/changelog.js`, helpers in `_lib.js`.
 - Tested with REAL `wrangler pages dev` (local D1): email lock, setup code, register-once, saves, changelog, restore, change password, /p route, /changelog. Browser UI tested headless with mocked API.
 - [ ] **Next (optional)**: edit hero/About/Contact text in browser; server-rendered /p pages for SEO; undo inside editor; fix duplicated first chip on read-more page header (tag + role are the same text).
+- [x] **M14 (R6)** version in edit bar, blur toggle for all cards, hide-from-visitors flag (server strips hidden cards for non-owners). [x] M14b e2e tested locally. [ ] M14c owner confirms on live site.

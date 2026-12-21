@@ -15,7 +15,7 @@
 
   function buildCard(c) {
     var m = c.modal || {};
-    var a = el('article', 'card card--' + (c.style || 'project') + ' glint-target card-stagger' + (c.comingSoon ? ' card--coming-soon' : ''));
+    var a = el('article', 'card card--' + (c.style || 'project') + ' glint-target card-stagger' + (c.comingSoon ? ' card--coming-soon' : '') + (c.hidden ? ' card--hidden' : ''));
     var set = function (k, v) { a.setAttribute('data-' + k, v == null ? '' : v); };
     a.dataset.cardId = c.id;
     set('modal-title', m.title || c.title); set('modal-tag', m.tag); set('modal-date', m.date);
@@ -48,7 +48,7 @@
     return a;
   }
 
-  function renderAll(content, activeTab) {
+  function renderAll(content, activeTab, showHidden) {
     P.content = content;
     var bar = document.querySelector('.tab-bar');
     var section = document.querySelector('.composition-section') || (bar && bar.parentNode);
@@ -68,7 +68,7 @@
       var p = el('div', 'tab-panel' + (t.id === cur ? ' active' : ''));
       p.setAttribute('data-panel', t.id); p.id = 'panel-' + t.id; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'tab-' + t.id);
       var g = el('div', 'card-grid');
-      content.cards.filter(function (c) { return c.tab === t.id; }).forEach(function (c) { g.appendChild(buildCard(c)); });
+      content.cards.filter(function (c) { return c.tab === t.id && (showHidden || !c.hidden); }).forEach(function (c) { g.appendChild(buildCard(c)); });
       p.appendChild(g); section.appendChild(p);
     });
   }
@@ -77,7 +77,7 @@
   if (document.querySelector('.tab-bar')) {
     window.__portfolioReady = fetch('/api/content', { credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { if (d && d.content) renderAll(d.content); else P.content = null; })
+      .then(function (d) { P.version = d && d.version; if (d && d.content) renderAll(d.content); else P.content = null; })
       .catch(function () { P.content = null; });
   }
 })();

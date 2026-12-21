@@ -1,3 +1,9 @@
+# >>> STANDING RULES FROM THE OWNER (read first, every session) <<<
+1. Read `REQUESTS.md` first. EVERY request the owner makes gets logged there (status + milestones for anything unfinished). Continue unfinished items before new work. Keep this rule in every future handover so it forms a chain.
+2. Work conservatively: small milestones, test each, update REQUESTS.md / MILESTONES.md / HANDOVER.md and ship the zip BEFORE the token budget runs out. Stop early rather than leave things half-written.
+3. Bump `BUILD` in `js/editor.js` on every shipped change (shown in the edit bar so the owner can see the new code is live).
+4. Tell the owner plainly what was tested and what was NOT verified on the live Cloudflare site.
+
 # HANDOVER (read this first, then MILESTONES.md)
 
 Owner: Martin Nguyen. Site: https://portfolio.maevede.cc (GitHub repo -> Cloudflare Pages auto-deploy).
@@ -46,3 +52,8 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 - Edit mode on /p pages: admin.js detects `window.PortfolioProject` and lazy-loads editor.js (for upload/toast) then project-editor.js.
 - Deep link: `/?edit=1&card=<id>` opens that card's editor (Read more tab).
 - Still NOT verified on real Cloudflare Pages (pretty-URL redirect fix is untested live). If /p/<slug> fails live, check the Pages function log and that the card was Saved with "Give this card its own page" ticked.
+
+## Session 5
+- R6 built (see REQUESTS.md). Build version is `4.1`. Hidden cards: `card.hidden=true`; server strips them for non-owners in GET /api/content; owner sees them only in edit mode.
+- Testing tip: do NOT use `pkill -f wrangler` inside a bash call (it kills the shell itself); kill by PID. Start wrangler and run tests in the SAME call (background jobs die when the call returns).
+- Open: owner to confirm live. Optional ideas: hide a tab automatically when all its cards are hidden; hero/About/Contact editing; SEO server-rendered /p pages.
