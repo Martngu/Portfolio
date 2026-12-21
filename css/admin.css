@@ -101,3 +101,19 @@ body.is-editing .card { cursor: pointer; }
 .ed-quick button.on { border-color: var(--color-accent); color: var(--color-accent); background: var(--color-accent-dim); }
 .ed-quick button.warn.on { border-color: #ff9f43; color: #ff9f43; background: rgba(255,159,67,.12); }
 .ed-ver { font-size: .72rem; opacity: .75; padding: 0 6px; font-variant-numeric: tabular-nums; cursor: help; }
+
+/* ===== Live-preview editing: real popup on the left, fixed-size form panel docked on the right ===== */
+.ed-ov--split { background: transparent; pointer-events: none; display: block; padding: 0; z-index: 2100; }
+.ed-dlg--split { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); max-height: none; height: 100%; border-radius: 0; border-width: 0 0 0 1px; pointer-events: auto; }
+body.ed-split .modal-overlay { padding-right: 460px; }
+body.ed-split .modal-close, body.ed-split .ed-bar { display: none !important; }
+body.ed-split #modal-box { cursor: default; }
+body.ed-split #modal-box [id^="modal-"]:not(#modal-box):not(#modal-close):hover { outline: 1px dashed var(--color-accent); outline-offset: 3px; cursor: text; }
+@media (max-width: 900px) { .ed-dlg--split { top: auto; height: 55vh; width: 100%; border-width: 1px 0 0; } body.ed-split .modal-overlay { padding-right: 0; padding-bottom: 55vh; } }
+.ed-dlg--split .ed-grid { grid-template-columns: 1fr; }
+
+/* ===== page editing (hero, About, Contact) ===== */
+.pg-editing .pg-edit--text:hover, .pg-editing .pg-edit--text:focus { outline: 1px dashed var(--color-accent); outline-offset: 3px; cursor: text; }
+.pg-editing .pg-edit--link:hover, .pg-editing .pg-edit--img:hover { outline: 2px dashed var(--color-accent); outline-offset: 3px; cursor: pointer; }
+.pg-editing .pg-edit--text:focus { outline-style: solid; background: rgba(127,255,0,.05); }
+.ed-pop { position: fixed; z-index: 2300; width: 320px; padding: 14px; background: var(--color-surface); border: 1px solid var(--color-accent); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.7); display: grid; gap: 8px; }

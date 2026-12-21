@@ -527,7 +527,7 @@
     initCardClicks();
     initCardTilt();
   }
-  window.PortfolioCards = { reinit: reinit, openModal: openModal };
+  window.PortfolioCards = { reinit: reinit, openModal: openModal, closeModal: closeModal };
 
   document.addEventListener('DOMContentLoaded', function () {
     /* Wait for content-loader.js (falls back to static HTML on any failure). */

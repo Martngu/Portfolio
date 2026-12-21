@@ -5,7 +5,10 @@ export async function onRequestGet({ request, env }) {
   const row = await env.DB.prepare("SELECT json,updated_at FROM content WHERE key='site'").first();
   let content = row ? JSON.parse(row.json) : null, version = null;
   const owner = await getUser(request, env);
-  if (content && !owner) content.cards = content.cards.filter((c) => !c.hidden);
+  if (content && !owner) {
+    content.cards = content.cards.filter((c) => !c.hidden)
+      .map((c) => (c.detail && c.detail.underConstruction ? { ...c, detail: { ...c.detail, blocks: [] } } : c));
+  }
   if (owner) version = await currentVersion(env);
   return json({ content, updatedAt: row ? row.updated_at : null, version }, 200, { 'cache-control': 'private, no-store' });
 }

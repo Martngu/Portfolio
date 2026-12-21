@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '4.1';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '4.4';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -22,6 +22,7 @@
   /* ---------- state changes ---------- */
   function touch(skipRender) {
     dirty = true; syncBar();
+    if (dlg && openId) refreshPreview();
     if (skipRender) return;
     clearTimeout(tmr); tmr = setTimeout(rerender, 180);
   }
@@ -176,15 +177,36 @@
 
   /* ---------- big centered editor dialogs ---------- */
   var dlg = null, dlgSave = null;
-  function closeDlg() { if (dlg) { dlg.remove(); dlg = null; dlgSave = null; document.removeEventListener('keydown', dlgKey); } openId = null; }
+  var cardEd = null, pvT;
+  function closeDlg() {
+    if (dlg) { dlg.remove(); dlg = null; dlgSave = null; document.removeEventListener('keydown', dlgKey); }
+    if (document.body.classList.contains('ed-split')) { document.body.classList.remove('ed-split'); if (window.PortfolioCards) window.PortfolioCards.closeModal(); }
+    openId = null; cardEd = null;
+  }
+  // Live preview = the REAL visitor popup, refreshed from the draft while you type.
+  function refreshPreview() {
+    clearTimeout(pvT);
+    pvT = setTimeout(function () {
+      var c = openId && card(openId); if (!c || !dlg) return;
+      window.PortfolioCards.openModal(PF.buildCard(c));
+    }, 220);
+  }
+  var PV_MAP = { 'modal-title': ['popup', 'Popup title'], 'modal-tag': ['popup', 'Popup tag'], 'modal-date': ['popup', 'Date'], 'modal-role': ['popup', 'Role'],
+    'modal-platform': ['popup', 'Platform'], 'modal-team': ['popup', 'Team size'], 'modal-duration': ['popup', 'Duration'], 'modal-programs': ['popup', 'Programs used'],
+    'modal-overview': ['popup', 'Overview'], 'modal-contributions': ['popup', 'Contributions'], 'modal-video-wrap': ['media', 'YouTube'] };
+  function previewClick(e) {   // click something in the popup preview -> jump to its field
+    if (!cardEd) return; var t = e.target.closest && e.target.closest('#modal-box [id]'); if (!t) return;
+    var m = PV_MAP[t.id] || PV_MAP[(t.closest('[id^=modal-]') || {}).id]; if (m) cardEd.go(m[0], m[1]);
+  }
   function dlgKey(e) { if (e.key === 'Escape') closeDlg(); }
-  function makeDlg() {
+  function makeDlg(split) {
     closeDlg();
     var ov = h('div', 'ed-ov'), box = h('div', 'ed-dlg'), head = h('div', 'ed-dlg__head'), body = h('div', 'ed-dlg__body'), foot = h('div', 'ed-dlg__foot');
     var titleEl = h('strong', 'ed-dlg__title'), nav = h('div', 'ed-dlg__nav'), x = h('button', 'ed-tool', '✕'); x.type = 'button'; x.title = 'Close'; x.onclick = closeDlg;
     head.appendChild(titleEl); head.appendChild(nav); head.appendChild(x);
     box.appendChild(head); box.appendChild(body); box.appendChild(foot); ov.appendChild(box);
     ov.addEventListener('mousedown', function (e) { if (e.target === ov) closeDlg(); });
+    if (split) { ov.classList.add('ed-ov--split'); box.classList.add('ed-dlg--split'); document.body.classList.add('ed-split'); }
     document.addEventListener('keydown', dlgKey); document.body.appendChild(ov); dlg = ov;
     return { head: head, titleEl: titleEl, nav: nav, body: body, foot: foot, box: box };
   }
@@ -200,8 +222,8 @@
   function openCardEditor(id, tabKey) {
     var c = card(id); if (!c) return; openId = id; selectCard(id);
     c.modal = c.modal || {}; c.buttons = c.buttons || []; c.detail = c.detail || { enabled: false, slug: '', blocks: [] };
-    var d = makeDlg(), cur = tabKey || 'card', m = c.modal;
-    var TABS = [['card', 'Card'], ['popup', 'Popup details'], ['media', 'Buttons & video'], ['page', '“Read more” page']];
+    var d = makeDlg(true), cur = tabKey || 'card', m = c.modal; openId = id;   // makeDlg() resets openId, so set it after
+    var TABS = [['card', 'Card'], ['popup', 'Popup'], ['media', 'Buttons'], ['page', 'Read more']];
     var peers = draft.cards.filter(function (x) { return x.tab === c.tab; }), pi = peers.indexOf(c);
     function setTitle() { d.titleEl.textContent = '✎ ' + (c.title || 'Untitled card'); }
     setTitle();
@@ -273,8 +295,10 @@
           c.detail.enabled = v;
           if (v && !c.detail.slug) c.detail.slug = uniq(slugify(c.title), draft.cards.filter(function (x) { return x !== c; }).map(function (x) { return x.detail && x.detail.slug || x.id; }));
           touch(); draw(); });
+        if (!c.detail.enabled && (c.detail.blocks || []).length) wrap.appendChild(h('p', 'admin-hint', 'Read more is off, but your page (' + c.detail.blocks.length + ' blocks) is kept. Turn it on again any time.'));
         if (c.detail.enabled) {
           field(wrap, 'Page address: /p/…', c.detail.slug, function (v) { c.detail.slug = slugify(v); touch(); });
+          check(wrap, 'Under construction — visitors see a placeholder (your content below is kept)', c.detail.underConstruction, function (v) { c.detail.underConstruction = v; touch(); });
           wrap.appendChild(h('p', 'admin-hint', 'The page has ' + (c.detail.blocks || []).length + ' content block(s). You build it directly on the page itself — headings, text, images, videos, buttons — exactly as visitors will see it.'));
           var go = h('button', 'admin-btn', 'Edit the page contents →'); go.type = 'button';
           go.onclick = function () { go.disabled = true; (dirty ? save() : Promise.resolve(true)).then(function (ok) { if (ok) location.href = '/p/' + encodeURIComponent(c.detail.slug || c.id) + '?edit=1'; else go.disabled = false; }); };
@@ -283,6 +307,11 @@
       }
     }
     drawTabs(); draw();
+    cardEd = { go: function (tab, label) {
+      cur = tab; drawTabs(); draw();
+      var ls = d.body.querySelectorAll('label'); for (var i = 0; i < ls.length; i++) if (ls[i].textContent.indexOf(label) === 0) { var f = ls[i].querySelector('input,textarea'); if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); } break; }
+    } };
+    window.PortfolioCards.openModal(PF.buildCard(c));
     footBtns(d, function (f) { var del_ = h('button', 'admin-btn admin-btn--danger ed-small', 'Delete card'); del_.type = 'button'; del_.onclick = function () { del(id); }; f.appendChild(del_); });
   }
 
@@ -352,6 +381,7 @@
       .catch(function (e) { toast(e.status === 401 ? 'Session expired — log in again' : e.message, true); return false; });
   }
   function discard() {
+    if (window.PortfolioPageEdit && window.PortfolioPageEdit.touched && confirm('Throw away all unsaved changes?')) { dirty = false; location.reload(); return; }
     if (dirty && !confirm('Throw away all unsaved changes?')) return;
     draft = clone(saved); dirty = false; closeDlg(); syncBar(); rerender();
   }
@@ -362,6 +392,10 @@
   function guard(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } }
   function blockClicks(e) {   // in edit mode: click = select, double-click / Enter = open the editor (never the visitor popup)
     if (!document.body.classList.contains('is-editing')) return;
+    if (e.target.closest && e.target.closest('#card-modal') && document.body.classList.contains('ed-split')) {   // popup preview: never navigate / close by accident
+      if (e.type === 'click') { if (e.target.closest('a')) e.preventDefault(); if (e.target.id === 'card-modal' || e.target.closest('#modal-close')) e.stopPropagation(); else previewClick(e); }
+      return;
+    }
     if (e.target.closest && e.target.closest('.ed-dlg, .ed-bar, .ed-tools, .ed-open, .ed-quick, .ed-add')) return;
     var el = e.target.closest && e.target.closest('.card[data-card-id]');
     if (!el) return;
@@ -380,7 +414,7 @@
       src.then(function (c) {
         if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards) || !c.cards.length) throw new Error('no cards found in the starting content');
         draft = clone(c); saved = clone(c); contentVer = PF.version != null ? PF.version : null;
-        document.body.classList.add('is-editing'); buildBar(); syncBar(); rerender();
+        document.body.classList.add('is-editing'); buildBar(); syncBar(); rerender(); if (window.PortfolioPageEdit) window.PortfolioPageEdit.attach(draft, touch);
         window.addEventListener('beforeunload', guard);
         document.addEventListener('click', blockClicks, true); document.addEventListener('dblclick', blockClicks, true); document.addEventListener('keydown', blockClicks, true);
         if (!PF.content) toast('First save will copy your current site into the database.');

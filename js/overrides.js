@@ -1,0 +1,45 @@
+/* overrides.js — applies the owner's text / link / image edits to static pages (home hero, About, Contact).
+   Edits are stored in content.overrides[page][key]; a key is "<tag>:<n>" = n-th such element inside <main>. Public + owner. */
+(function () {
+  'use strict';
+  var SKIP = '.navbar,nav,.ed-bar,.ed-dlg,.ed-ov,.ed-pop,.modal-overlay,.tab-bar,.tab-panel,.card-grid,.composition-header__role,script,style,noscript,svg,[class*="admin-"],[id^="admin"],[class*="toast"]';
+  var INLINE = /^(SPAN|STRONG|EM|B|I|BR|MARK|SMALL|U)$/;
+  function page() { var p = location.pathname.replace(/\/+$/, '').replace(/\.html$/, '').split('/').pop(); return p || 'index'; }
+  function safeUrl(u) { u = String(u || '').trim(); return u && !/^(javascript|data|vbscript):/i.test(u) ? u : ''; }
+  function isTextLeaf(el) {
+    if (!el.textContent.trim() || el.closest('a,button')) return false;
+    var d = el.querySelectorAll('*'); for (var i = 0; i < d.length; i++) if (!INLINE.test(d[i].tagName)) return false; return true;
+  }
+  function items() {
+    var r = document.querySelector('main') || document.body, counts = {}, out = [];
+    r.querySelectorAll('h1,h2,h3,h4,h5,p,li,figcaption,blockquote,dt,dd,a,img,span,div').forEach(function (el) {
+      if (el.closest(SKIP)) return;
+      var tag = el.tagName.toLowerCase(), key = tag + ':' + (counts[tag] = (counts[tag] == null ? 0 : counts[tag] + 1)), kind = null;
+      if (tag === 'img') kind = 'img'; else if (tag === 'a') kind = 'link'; else if (isTextLeaf(el)) kind = 'text';
+      if (kind) out.push({ el: el, key: key, kind: kind });
+    });
+    return out;
+  }
+  function linkText(a) { var n = a.childNodes, t = null; for (var i = 0; i < n.length; i++) if (n[i].nodeType === 3 && n[i].nodeValue.trim()) t = n[i]; return t; }
+  function setText(el, v) { el.textContent = v; if (/\n/.test(v)) el.style.whiteSpace = 'pre-line'; }
+  function applyOne(it, v) {
+    var el = it.el;
+    if (it.kind === 'text' && v.t != null) setText(el, v.t);
+    if (it.kind === 'link') {
+      if (v.t != null) { var tn = linkText(el); if (tn) tn.nodeValue = ' ' + v.t + ' '; else if (!el.children.length) el.textContent = v.t; }
+      if (v.href) { var h = safeUrl(v.href); if (h) el.setAttribute('href', h); }
+    }
+    if (it.kind === 'img') {
+      if (v.src) { var s = safeUrl(v.src); if (s) { el.removeAttribute('srcset'); el.removeAttribute('sizes'); el.src = s; var pic = el.closest('picture'); if (pic) pic.querySelectorAll('source').forEach(function (x) { x.remove(); }); } }
+      if (v.alt != null) el.alt = v.alt;
+    }
+  }
+  function apply(map) { items().forEach(function (it) { if (map[it.key]) applyOne(it, map[it.key]); }); }
+  window.PortfolioOverrides = { page: page, items: items, apply: apply, applyOne: applyOne, linkText: linkText, safeUrl: safeUrl };
+  function run() {
+    fetch('/api/content', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var o = d && d.content && d.content.overrides && d.content.overrides[page()]; if (o) apply(o);
+    }).catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();

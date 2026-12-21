@@ -82,9 +82,12 @@
       if (window.PortfolioProjectEditor && document.body.classList.contains('is-editing-page')) { window.PortfolioProjectEditor.exit(); return; }
       loadScript('/js/editor.js').then(function () { return loadScript('/js/project-editor.js'); }).then(function () { window.PortfolioProjectEditor.enter(state, api); }); return;
     }
+    if (!onHome() && !document.getElementById('project')) {       // About / Contact: edit text, images and buttons in place
+      loadScript('/js/editor.js').then(function () { return loadScript('/js/page-editor.js'); }).then(function () { window.PortfolioPageEdit.enterPage(state, api); }); return;
+    }
     if (!onHome()) { location.href = '/?edit=1'; return; }
     if (document.body.classList.contains('is-editing')) { window.PortfolioEditor && window.PortfolioEditor.exit(); return; }
-    loadEditor().then(function () { window.PortfolioEditor.enter(state, api); });
+    loadEditor().then(function () { return loadScript('/js/page-editor.js'); }).then(function () { window.PortfolioEditor.enter(state, api); });
   }
   var scripts = {};
   function loadScript(src) {
@@ -101,7 +104,7 @@
     return editorP;
   }
   function enterIfRequested(force) {
-    if (state.loggedIn && (onHome() || window.PortfolioProject) && (force || /[?&]edit=1/.test(location.search))) toggleEdit();
+    if (state.loggedIn && (onHome() || window.PortfolioProject || !document.getElementById('project')) && (force || /[?&]edit=1/.test(location.search))) toggleEdit();
   }
 
   function refresh() {

@@ -57,3 +57,10 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 - R6 built (see REQUESTS.md). Build version is `4.1`. Hidden cards: `card.hidden=true`; server strips them for non-owners in GET /api/content; owner sees them only in edit mode.
 - Testing tip: do NOT use `pkill -f wrangler` inside a bash call (it kills the shell itself); kill by PID. Start wrangler and run tests in the SAME call (background jobs die when the call returns).
 - Open: owner to confirm live. Optional ideas: hide a tab automatically when all its cards are hidden; hero/About/Contact editing; SEO server-rendered /p pages.
+
+## Session 6 (R8) — build 4.4
+- Card editor is now split: the REAL visitor popup (`#card-modal`, opened via `PortfolioCards.openModal(PF.buildCard(c))`) refreshes live; form is a fixed-height docked panel (`.ed-dlg--split`). `makeDlg()` calls `closeDlg()` which resets `openId` — set `openId` AFTER makeDlg.
+- Under construction: `card.detail.underConstruction`; visitors get placeholder (project.js) and blocks are stripped server-side (functions/api/content.js). Unticking Read more keeps blocks.
+- Image blocks: `layout: below|left|right` + `text`. Page editor shows live previews.
+- Page overrides: `js/overrides.js` (public, applies) + `js/page-editor.js` (owner, edits). Home editor attaches it at enter(); About/Contact use `PortfolioPageEdit.enterPage`.
+- Next ideas: see R8 'Not covered'. Owner must still confirm everything live and compress profile.jpg (or replace it via edit mode — uploads are auto-resized).

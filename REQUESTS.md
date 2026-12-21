@@ -33,3 +33,11 @@ Statuses: DONE · PARTIAL · TODO · UNVERIFIED-LIVE (built and tested locally, 
 
 ## R7 — Standing rules (this file's rule above) + "stop before the token cap, work conservatively" — DONE (rules recorded)
 - Work in small milestones, update this file + MILESTONES.md + HANDOVER.md BEFORE running out of budget, and ship a zip each time.
+
+## R8 — "See CV" wording; "Under construction" mode for Read more pages (cats image, no background); disabling Read more must not delete content; WYSIWYG editing with live preview; dialog must not jump; image + side text on Read more pages; edit mode must work on pfp / bio / About / Contact / buttons — UNVERIFIED-LIVE
+- [x] M15 DONE (build 4.2): "See CV" (about.html); Under-construction toggle (Read more tab + page editor bar; visitors get placeholder + cat image with background removed `assets/images/under-construction.png`; blocks stripped server-side for visitors); unticking Read more only sets `enabled=false` — blocks/slug are KEPT (a note says so).
+- [x] M16 DONE (build 4.3): card editor = REAL visitor popup (left) refreshed live while typing + fixed-height form panel docked right (no jumping). Click a part of the popup (title, overview, role…) to jump to its field.
+- [x] M17 DONE: image blocks have layout Image only / Image left·text right / Text left·image right; live "Preview — how visitors see it" under image + button blocks on the Read more page editor.
+- [x] M18 DONE (build 4.4): edit mode now works on the home hero, About and Contact: click text to type, click an image (e.g. profile picture) to replace it + alt text, click a button/link to change label + URL. Stored in `content.overrides[page]["tag:n"]`, applied for everyone by `js/overrides.js`. Files: `js/overrides.js`, `js/page-editor.js`.
+- Not covered (ideas for later): nav bar links, the left social rail (LinkedIn/GitHub), editing the project-page header (it comes from the card), adding brand-new sections to About/Contact. Keys are positional (`p:3` = 4th <p> in <main>): if the HTML structure of a page is changed, old overrides may land on the wrong element.
+- STATUS: PARTIAL -> UNVERIFIED-LIVE (all milestones built and tested headlessly; owner must confirm on the live site).

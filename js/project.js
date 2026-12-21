@@ -12,7 +12,14 @@
     image: function (b) {
       var f = h('figure', 'pp-fig'), s = safeUrl(b.src); if (!s) return null;
       var i = h('img'); i.src = s; i.alt = b.alt || ''; i.loading = 'lazy'; f.appendChild(i);
-      if (b.caption) f.appendChild(h('figcaption', '', b.caption)); return f;
+      if (b.caption) f.appendChild(h('figcaption', '', b.caption));
+      if (b.layout === 'left' || b.layout === 'right') {            // image with text beside it
+        var w = h('div', 'pp-media pp-media--' + b.layout); w.appendChild(f);
+        var t = h('div', 'pp-side-text');
+        String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) t.appendChild(h('p', 'pp-text', p.trim())); });
+        w.appendChild(t); return w;
+      }
+      return f;
     },
     gallery: function (b) {
       var g = h('div', 'pp-gallery'); (b.images || []).forEach(function (src) { var s = safeUrl(src); if (!s) return;
@@ -56,6 +63,12 @@
       .forEach(function (t) { if (t && String(t).trim()) meta.appendChild(h('span', 'pp-chip', String(t).trim())); });
     if (meta.children.length) head.appendChild(meta);
     root.appendChild(head);
+    if (c.detail && c.detail.underConstruction && !P.editing) {      // placeholder: the real blocks are kept but not shown
+      var uc = h('div', 'pp-uc'), im = h('img'); im.src = '/assets/images/under-construction.png'; im.alt = 'Under construction'; uc.appendChild(im);
+      uc.appendChild(h('h2', '', 'This page is under construction')); uc.appendChild(h('p', 'pp-text', 'Check back soon — I’m still working on it.'));
+      root.appendChild(uc);
+      var bk = h('a', 'pp-btn pp-btn--ghost', '← Back to ' + label); bk.href = '/?open=' + encodeURIComponent(c.id); root.appendChild(h('div', 'pp-foot')).appendChild(bk); return;
+    }
     var body = h('div', 'pp-body');
     ((c.detail && c.detail.blocks) || []).forEach(function (b) { var f = BLOCKS[b.type]; var n = f && f(b); if (n) body.appendChild(n); });
     if (!body.children.length) body.appendChild(h('p', 'pp-text', 'More details coming soon.'));
@@ -69,7 +82,7 @@
     crumbs([{ label: 'Home', href: '/' }, { label: 'Not found' }]);
   }
 
-  var P = window.PortfolioProject = { content: null, card: null, show: show, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug };
+  var P = window.PortfolioProject = { editing: false, content: null, card: null, show: show, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug };
   P.ready = fetch('/api/content').then(function (r) { return r.json(); }).then(function (d) {
     var s = slug(), c = d.content && d.content.cards.filter(function (x) { return x.detail && x.detail.enabled && (x.detail.slug || x.id) === s; })[0];
     P.content = d.content; P.card = c || null; P.version = d.version;
