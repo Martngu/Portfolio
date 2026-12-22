@@ -4,6 +4,7 @@
   'use strict';
   var P = window.PortfolioProject, ED = window.PortfolioEditor, h = P.h, api, draft, saved, card, dirty = false, bar, barSave, root;
   var TYPES = [['heading', 'Heading'], ['text', 'Text'], ['image', 'Image'], ['gallery', 'Gallery'], ['video', 'YouTube'], ['button', 'Button'], ['list', 'List'], ['quote', 'Quote'], ['divider', 'Divider']];
+  TYPES.splice(2, 0, ['imagetext', 'Image + text']);
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function toast(m, bad) { ED.toast(m, bad); }
   function touch() { dirty = true; sync(); }
@@ -27,22 +28,26 @@
       var lv = h('button', 'admin-btn admin-btn--ghost ed-small', b.level === 3 ? 'H3' : 'H2'); lv.type = 'button';
       lv.onclick = function () { b.level = b.level === 3 ? 2 : 3; touch(); redraw(); }; row.appendChild(lv); wrap.appendChild(row);
     }
-    if (b.type === 'text') area(wrap, 'pe-in pe-text', b.text, 'Write your text here… (blank line = new paragraph)', function (v) { b.text = v; });
-    if (b.type === 'quote') { area(wrap, 'pe-in pe-quote', b.text, 'Quote…', function (v) { b.text = v; }); input(wrap, 'pe-in pe-small', b.cite, 'Who said it (optional)', function (v) { b.cite = v; }); }
-    if (b.type === 'list') area(wrap, 'pe-in pe-text', (b.items || []).join('\n'), 'One bullet per line…', function (v) { b.items = v.split('\n').filter(function (x) { return x.trim(); }); });
+    if (b.type === 'text') ED.hlBar(area(wrap, 'pe-in pe-text', b.text, 'Write your text here… (blank line = new paragraph)', function (v) { b.text = v; }));
+    if (b.type === 'quote') { ED.hlBar(area(wrap, 'pe-in pe-quote', b.text, 'Quote…', function (v) { b.text = v; })); input(wrap, 'pe-in pe-small', b.cite, 'Who said it (optional)', function (v) { b.cite = v; }); }
+    if (b.type === 'list') ED.hlBar(area(wrap, 'pe-in pe-text', (b.items || []).join('\n'), 'One bullet per line…', function (v) { b.items = v.split('\n').filter(function (x) { return x.trim(); }); }));
     if (b.type === 'image') {
-      var im = h('img', 'pe-img'); if (b.src) im.src = b.src; wrap.appendChild(im);
-      var r = h('div', 'pe-row');
-      btn(r, b.src ? 'Replace image' : 'Upload image', function () { ED.upload('image/*', function (u) { b.src = u; touch(); redraw(); }); }, '');
-      input(r, 'pe-in pe-small', b.src, 'or paste image URL', function (v) { b.src = v; im.src = v; }); wrap.appendChild(r);
-      input(wrap, 'pe-in pe-small', b.caption, 'Caption (optional)', function (v) { b.caption = v; }); input(wrap, 'pe-in pe-small', b.alt, 'Alt text (describe the image)', function (v) { b.alt = v; });
-      var lr = h('div', 'pe-row'); lr.appendChild(h('span', 'pe-type', 'Layout'));
+      var lr = h('div', 'pe-row'); lr.appendChild(h('span', 'pe-type', 'Layout:'));
       [['below', 'Image only'], ['left', 'Image left · text right'], ['right', 'Text left · image right']].forEach(function (o) {
         var x = h('button', 'admin-btn ed-small ' + ((b.layout || 'below') === o[0] ? '' : 'admin-btn--ghost'), o[1]); x.type = 'button';
         x.onclick = function () { b.layout = o[0]; touch(); redraw(); }; lr.appendChild(x);
       }); wrap.appendChild(lr);
-      if (b.layout === 'left' || b.layout === 'right') area(wrap, 'pe-in pe-text', b.text, 'Text beside the image… (blank line = new paragraph)', function (v) { b.text = v; });
-      var live = P.blocks.image(b); if (live) { wrap.appendChild(h('div', 'pe-live-label', 'Preview — how visitors see it')); var pv = h('div', 'pe-live'); pv.appendChild(live); wrap.appendChild(pv); }
+      var holder = wrap;
+      if (b.layout === 'left' || b.layout === 'right') {      // WYSIWYG: image and its text side by side, exactly like visitors see it
+        var sp = h('div', 'pe-split pe-split--' + b.layout), li = h('div', 'pe-split__img'), tx = h('div', 'pe-split__text');
+        sp.appendChild(li); sp.appendChild(tx); wrap.appendChild(sp); holder = li;
+        ED.hlBar(area(tx, 'pe-in pe-text', b.text, 'Type the text that sits next to the image… (blank line = new paragraph)', function (v) { b.text = v; }));
+      }
+      var im = h('img', 'pe-img'); if (b.src) im.src = b.src; holder.appendChild(im);
+      var r = h('div', 'pe-row');
+      btn(r, b.src ? 'Replace image' : 'Upload image', function () { ED.upload('image/*', function (u) { b.src = u; touch(); redraw(); }); }, '');
+      input(r, 'pe-in pe-small', b.src, 'or paste image URL', function (v) { b.src = v; im.src = v; }); holder.appendChild(r);
+      input(holder, 'pe-in pe-small', b.caption, 'Caption (optional)', function (v) { b.caption = v; }); input(holder, 'pe-in pe-small', b.alt, 'Alt text (describe the image)', function (v) { b.alt = v; });
     }
     if (b.type === 'gallery') {
       b.images = b.images || []; var g = h('div', 'pe-gal');
@@ -76,7 +81,7 @@
       box.textContent = ''; box.classList.add('open');
       TYPES.forEach(function (t) {
         var c = h('button', 'pe-chip', t[1]); c.type = 'button';
-        c.onclick = function () { var nb = { type: t[0] }; if (t[0] === 'gallery') nb.images = []; if (t[0] === 'list') nb.items = []; blocks().splice(at, 0, nb); touch(); redraw(); };
+        c.onclick = function () { var nb = { type: t[0] }; if (t[0] === 'imagetext') nb = { type: 'image', layout: 'left', text: '' }; if (t[0] === 'gallery') nb.images = []; if (t[0] === 'list') nb.items = []; blocks().splice(at, 0, nb); touch(); redraw(); };
         box.appendChild(c);
       });
       var x = h('button', 'pe-chip pe-chip--x', 'Cancel'); x.type = 'button'; x.onclick = redraw; box.appendChild(x);
@@ -93,7 +98,7 @@
     body.appendChild(adder(0, redraw));
     blocks().forEach(function (b, i) {
       var wrap = h('section', 'pe-block'), tb = h('div', 'pe-tb');
-      tb.appendChild(h('span', 'pe-type', (TYPES.filter(function (t) { return t[0] === b.type; })[0] || [0, b.type])[1]));
+      tb.appendChild(h('span', 'pe-type', b.type === 'image' && (b.layout === 'left' || b.layout === 'right') ? 'Image + text' : (TYPES.filter(function (t) { return t[0] === b.type; })[0] || [0, b.type])[1]));
       [['↑', 'Move up', -1], ['↓', 'Move down', 1]].forEach(function (d) {
         var x = h('button', 'ed-tool', d[0]); x.type = 'button'; x.title = d[1];
         x.onclick = function () { var j = i + d[2]; if (j < 0 || j >= blocks().length) return; blocks().splice(j, 0, blocks().splice(i, 1)[0]); touch(); redraw(); }; tb.appendChild(x);
@@ -118,13 +123,17 @@
         if (!P.content || !P.card) { toast('This page is not saved yet. Open the card on the home page, tick “Give this card its own page”, press Save, then come back.', true); return; }
         draft = clone(P.content); saved = clone(P.content);
         card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0];
-        document.body.classList.add('is-editing-page'); P.editing = true;
+        document.body.classList.add('is-editing-page'); P.editing = true; ED.frame();
         bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing page'); st.id = 'pe-state'; bar.appendChild(st);
         ED.setVer(P.version != null ? P.version : null); var vr = h('span', 'ed-ver'); vr.id = 'pe-ver'; bar.appendChild(vr);
         barSave = btn(bar, 'Save changes', save, 'ed-save');
         btn(bar, 'Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; draft = clone(saved); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; dirty = false; sync(); draw(); });
         var ucb = btn(bar, '', function () { card.detail.underConstruction = !card.detail.underConstruction; touch(); ucs(); }); function ucs() { ucb.textContent = card.detail.underConstruction ? '🚧 Under construction: ON' : '🚧 Under construction: off'; } ucs();
         btn(bar, 'Edit card details', function () { go('/?edit=1&card=' + encodeURIComponent(card.id)); });
+        var pvb; btn(bar, '👁 Preview as visitor', function () {
+          document.body.classList.add('ed-previewing'); P.editing = false; P.show(card);
+          pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); P.editing = true; draw(); }, save);
+        }, '');
         btn(bar, 'History', function () { window.open('/changelog', '_blank'); });
         btn(bar, 'Exit', function () { go(location.pathname); });
         document.body.appendChild(bar); window.addEventListener('beforeunload', guard); sync(); draw();

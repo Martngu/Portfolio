@@ -25,3 +25,5 @@ Definition of done for each milestone: works locally with `npx wrangler pages de
 - [x] **M14 (R6)** version in edit bar, blur toggle for all cards, hide-from-visitors flag (server strips hidden cards for non-owners). [x] M14b e2e tested locally. [ ] M14c owner confirms on live site.
 - [x] M15 See CV + under construction · [x] M16 live-preview split editor · [x] M17 side-text images + previews (build 4.3). [ ] M18 page/hero/About/Contact editing (pfp, bio, buttons) — see REQUESTS.md R8.
 - [x] M18 page/hero/About/Contact editing (build 4.4).
+- [~] M19–M25 (R9) partly built, untested — see REQUESTS.md R9. [ ] Owner to confirm R8 live.
+- [x] M19–M25 (R9) finished and headless-tested, build 4.6. [ ] Owner to confirm R8 + R9 on the live site.

@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '4.4';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '4.6';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -27,6 +27,7 @@
     clearTimeout(tmr); tmr = setTimeout(rerender, 180);
   }
   function rerender() {
+    if (previewing) return;
     PF.renderAll(draft, activeTab(), true); decorate(); window.PortfolioCards.reinit();
     // Safety net: never leave cards stuck in their hidden "before reveal" state while editing.
     var cs = document.querySelectorAll('.card-stagger'); cs.forEach(function (c) { c.classList.add('no-transition', 'is-visible'); });
@@ -48,8 +49,7 @@
       var t = h('div', 'ed-tools');
       [['←', 'Move earlier', function () { move(id, -1); }],
        ['→', 'Move later', function () { move(id, 1); }],
-       ['⧉', 'Duplicate', function () { dup(id); }],
-       ['✕', 'Delete', function () { del(id); }]].forEach(function (d) {
+       ['⧉', 'Duplicate', function () { dup(id); }]].forEach(function (d) {
         var b = h('button', 'ed-tool', d[0]); b.type = 'button'; b.title = d[1]; b.setAttribute('aria-label', d[1]);
         b.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); d[2](); });
         t.appendChild(b);
@@ -111,9 +111,31 @@
     c.title += ' (copy)'; c.detail = { enabled: false, slug: '', blocks: clone(c.detail.blocks || []) };
     draft.cards.splice(draft.cards.indexOf(card(id)) + 1, 0, c); touch();
   }
-  function del(id) {
-    var c = card(id); if (!confirm('Delete "' + c.title + '"? (You can still Discard before saving.)')) return;
-    draft.cards.splice(draft.cards.indexOf(c), 1); if (openId === id) closeDlg(); touch();
+  function archiveCard(id) {   // "delete" = move to the Archive (kept 30 days)
+    var c = card(id); if (!c) return;
+    draft.archive = draft.archive || []; draft.archive.push({ card: clone(c), deletedAt: Date.now() });
+    draft.cards.splice(draft.cards.indexOf(c), 1); if (selId === id) selId = null; closeDlg(); touch(); toast('Moved to the Archive (kept for 30 days)');
+  }
+  function purgeArchive() { var n = Date.now(); draft.archive = (draft.archive || []).filter(function (e) { return n - e.deletedAt < 30 * 864e5; }); }
+  function openArchive() {
+    purgeArchive(); var d = makeDlg(); d.titleEl.textContent = '🗄 Archive — deleted cards (kept 30 days)';
+    function draw() {
+      d.body.textContent = '';
+      if (!draft.archive.length) d.body.appendChild(h('p', 'admin-hint', 'Nothing in the archive. Deleted cards appear here for 30 days.'));
+      draft.archive.forEach(function (e, i) {
+        var box = h('div', 'ed-btnbox'), left = Math.max(0, 30 - Math.floor((Date.now() - e.deletedAt) / 864e5));
+        box.appendChild(h('strong', '', e.card.title || 'Untitled')); box.appendChild(h('p', 'admin-hint', 'Deleted ' + new Date(e.deletedAt).toLocaleDateString() + ' · ' + left + ' day(s) left'));
+        var r = h('div', 'admin-row'), rs = h('button', 'admin-btn ed-small', 'Restore'), fx = h('button', 'admin-btn admin-btn--danger ed-small', 'Delete forever'); rs.type = fx.type = 'button';
+        rs.onclick = function () {
+          var cc = clone(e.card); if (draft.cards.some(function (x) { return x.id === cc.id; })) cc.id = uniq(cc.id, draft.cards.map(function (x) { return x.id; }));
+          if (!draft.tabs.some(function (t) { return t.id === cc.tab; })) cc.tab = draft.tabs[0].id;
+          draft.cards.push(cc); draft.archive.splice(i, 1); touch(); toast('Restored “' + (cc.title || 'card') + '”'); draw();
+        };
+        fx.onclick = function () { if (confirm('Delete “' + e.card.title + '” forever?')) { draft.archive.splice(i, 1); touch(); draw(); } };
+        r.appendChild(rs); r.appendChild(fx); box.appendChild(r); d.body.appendChild(box);
+      });
+    }
+    draw(); footBtns(d);
   }
 
   /* ---------- uploads ---------- */
@@ -175,12 +197,37 @@
     wrap.appendChild(b); parent.appendChild(wrap); return inp;
   }
 
+  function hlBar(ta) {   // "Highlight selected words" button above a textarea (wraps the selection in **…**)
+    var row = h('div', 'ed-hlbar'), b = h('button', 'admin-btn admin-btn--ghost ed-small', '✨ Highlight selected words'); b.type = 'button';
+    b.onmousedown = function (e) { e.preventDefault(); };
+    b.onclick = function () {
+      var a = ta.selectionStart, z = ta.selectionEnd; if (a === z) return toast('First select some words in the box', true);
+      ta.value = ta.value.slice(0, a) + '**' + ta.value.slice(a, z) + '**' + ta.value.slice(z); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); ta.setSelectionRange(a, z + 4);
+    };
+    row.appendChild(b); row.appendChild(h('span', '', 'or type **word**')); ta.parentNode.insertBefore(row, ta);
+  }
+  function frame() { if (document.querySelector('.ed-frame')) return; var f = h('div', 'ed-frame'); f.appendChild(h('span', 'ed-frame__tag', '✎ EDIT MODE')); document.body.appendChild(f); }
+  function previewBar(onBack, onSave) {
+    var pb = h('div', 'ed-prevbar'); pb.appendChild(h('span', '', '👁 Previewing as a visitor — nothing is saved yet'));
+    var b1 = h('button', 'admin-btn admin-btn--ghost ed-small', '← Back to editing'), b2 = h('button', 'admin-btn ed-small', 'Save changes'); b1.type = b2.type = 'button'; b1.onclick = onBack; b2.onclick = onSave;
+    pb.appendChild(b1); pb.appendChild(b2); document.body.appendChild(pb); return pb;
+  }
+  function reveal() { var cs = document.querySelectorAll('.card-stagger'); cs.forEach(function (c) { c.classList.add('no-transition', 'is-visible'); }); requestAnimationFrame(function () { requestAnimationFrame(function () { cs.forEach(function (c) { c.classList.remove('no-transition'); }); }); }); }
+  var pvBar = null;
+  function setPreview(on) {
+    previewing = on; document.body.classList.toggle('ed-previewing', on);
+    if (window.PortfolioPageEdit && window.PortfolioPageEdit.pause) window.PortfolioPageEdit.pause(on);
+    if (on) { closeDlg(); PF.renderAll(draft, activeTab(), false); window.PortfolioCards.reinit(); reveal(); pvBar = previewBar(function () { setPreview(false); }, save); }
+    else { if (pvBar) pvBar.remove(); rerender(); }
+  }
+
   /* ---------- big centered editor dialogs ---------- */
   var dlg = null, dlgSave = null;
-  var cardEd = null, pvT;
+  var cardEd = null, pvT, stageEl = null, previewing = false, showFull = false;
   function closeDlg() {
     if (dlg) { dlg.remove(); dlg = null; dlgSave = null; document.removeEventListener('keydown', dlgKey); }
     if (document.body.classList.contains('ed-split')) { document.body.classList.remove('ed-split'); if (window.PortfolioCards) window.PortfolioCards.closeModal(); }
+    if (stageEl) { stageEl.remove(); stageEl = null; }
     openId = null; cardEd = null;
   }
   // Live preview = the REAL visitor popup, refreshed from the draft while you type.
@@ -188,7 +235,7 @@
     clearTimeout(pvT);
     pvT = setTimeout(function () {
       var c = openId && card(openId); if (!c || !dlg) return;
-      window.PortfolioCards.openModal(PF.buildCard(c));
+      if (cardEd) cardEd.mode();
     }, 220);
   }
   var PV_MAP = { 'modal-title': ['popup', 'Popup title'], 'modal-tag': ['popup', 'Popup tag'], 'modal-date': ['popup', 'Date'], 'modal-role': ['popup', 'Role'],
@@ -235,7 +282,7 @@
     var strip = h('div', 'ed-dlg__tabs'); d.box.insertBefore(strip, d.body);
     function drawTabs() {
       strip.textContent = '';
-      TABS.forEach(function (t) { var b = h('button', 'ed-dtab' + (t[0] === cur ? ' on' : ''), t[1]); b.type = 'button'; b.onclick = function () { cur = t[0]; drawTabs(); draw(); }; strip.appendChild(b); });
+      TABS.forEach(function (t) { var b = h('button', 'ed-dtab' + (t[0] === cur ? ' on' : ''), t[1]); b.type = 'button'; b.onclick = function () { cur = t[0]; drawTabs(); draw(); mode(); }; strip.appendChild(b); });
     }
     function draw() {
       d.body.textContent = '';
@@ -254,14 +301,23 @@
         var rt = h('div', 'ed-thumbfields'); tw.appendChild(rt);
         urlWithUpload(rt, 'Thumbnail image (paste URL or upload)', c.thumb, 'image/*', function (v) { c.thumb = v; if (v) im.src = v; touch(); });
         field(rt, 'Thumbnail alt text', c.thumbAlt, function (v) { c.thumbAlt = v; touch(); });
+        var dz = full(h('div', 'ed-danger')); g.appendChild(dz); dz.appendChild(h('strong', '', 'Danger zone'));
+        dz.appendChild(h('p', 'admin-hint', 'Deleting moves this card to the Archive, where it is kept for 30 days and can be restored (Archive button in the bar).'));
+        var db = h('button', 'admin-btn admin-btn--danger ed-small', 'Delete this card…'); db.type = 'button'; dz.appendChild(db);
+        db.onclick = function () {
+          db.remove(); var ti = h('input', 'ed-confirm'); ti.type = 'text'; ti.placeholder = 'Type DELETE to confirm';
+          var go = h('button', 'admin-btn admin-btn--danger ed-small', 'Delete card'); go.type = 'button'; go.disabled = true;
+          ti.oninput = function () { go.disabled = ti.value.trim() !== 'DELETE'; }; go.onclick = function () { archiveCard(id); };
+          dz.appendChild(ti); dz.appendChild(go); ti.focus();
+        };
       }
       if (cur === 'popup') {
-        d.body.insertBefore(h('p', 'admin-hint', 'This is what visitors see when they click the card.'), g);
+        d.body.insertBefore(h('p', 'admin-hint', 'Highlighting: words listed in “Programs used” glow automatically. To highlight any other words, select them and press ✨ Highlight (or wrap them like **this**).'), g);
         [['title', 'Popup title'], ['tag', 'Popup tag'], ['date', 'Date'], ['role', 'Role'], ['platform', 'Platform'], ['team', 'Team size'], ['duration', 'Duration'], ['programs', 'Programs used']]
           .forEach(function (f) { field(g, f[1], m[f[0]], function (v) { m[f[0]] = v; touch(); }); });
-        full(field(g, 'Overview', m.overview, function (v) { m.overview = v; touch(); }, { multiline: true, rows: 6 }).parentNode);
-        full(field(g, 'Contributions (one per line)', (m.contributions || []).join('\n'), function (v) {
-          m.contributions = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); touch(); }, { multiline: true, rows: 5 }).parentNode);
+        var ovf = field(g, 'Overview', m.overview, function (v) { m.overview = v; touch(); }, { multiline: true, rows: 6 }); hlBar(ovf); full(ovf.parentNode);
+        var cof = field(g, 'Contributions (one per line)', (m.contributions || []).join('\n'), function (v) {
+          m.contributions = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); touch(); }, { multiline: true, rows: 5 }); hlBar(cof); full(cof.parentNode);
       }
       if (cur === 'media') {
         full(field(g, 'YouTube video shown inside the popup (paste link or ID)', c.youtube, function (v) { c.youtube = ytId(v); touch(); }).parentNode);
@@ -307,12 +363,20 @@
       }
     }
     drawTabs(); draw();
-    cardEd = { go: function (tab, label) {
-      cur = tab; drawTabs(); draw();
+    function mode() {   // Card tab = how the card looks on the page; other tabs = the visitor popup
+      if (cur === 'card') {
+        window.PortfolioCards.closeModal();
+        if (!stageEl) { stageEl = h('div', 'ed-stage'); document.body.appendChild(stageEl); }
+        var el = PF.buildCard(c); el.classList.add('is-visible'); el.draggable = false; var gr = h('div', 'card-grid ed-stage__grid'); gr.appendChild(el);
+        stageEl.textContent = ''; stageEl.appendChild(h('div', 'ed-stage__label', 'How this card looks on your page (type on the right)')); stageEl.appendChild(gr);
+      } else { if (stageEl) { stageEl.remove(); stageEl = null; } window.PortfolioCards.openModal(PF.buildCard(c)); }
+    }
+    cardEd = { mode: mode, go: function (tab, label) {
+      cur = tab; drawTabs(); draw(); mode();
       var ls = d.body.querySelectorAll('label'); for (var i = 0; i < ls.length; i++) if (ls[i].textContent.indexOf(label) === 0) { var f = ls[i].querySelector('input,textarea'); if (f) { f.focus(); f.scrollIntoView({ block: 'center' }); } break; }
     } };
-    window.PortfolioCards.openModal(PF.buildCard(c));
-    footBtns(d, function (f) { var del_ = h('button', 'admin-btn admin-btn--danger ed-small', 'Delete card'); del_.type = 'button'; del_.onclick = function () { del(id); }; f.appendChild(del_); });
+    mode();
+    footBtns(d);
   }
 
   /* ---------- tabs dialog ---------- */
@@ -361,10 +425,12 @@
     bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing'); st.id = 'ed-state'; bar.appendChild(st);
     var vr = h('span', 'ed-ver'); vr.id = 'ed-ver'; bar.appendChild(vr);
     function btn(label, fn, cls) { var b = h('button', 'admin-btn ' + (cls || 'admin-btn--ghost') + ' ed-small', label); b.type = 'button'; b.onclick = fn; bar.appendChild(b); return b; }
-    btn('Tabs', openTabs);
+    btn('Tabs', openTabs); btn('Archive', openArchive);
+    var cv = btn('Cards: Compact', function () { showFull = !showFull; document.body.classList.toggle('ed-fullcards', showFull); cv.textContent = showFull ? 'Cards: Full text' : 'Cards: Compact'; });
     btn('Page heading', function () { var v = prompt('Heading above the tabs:', draft.heading || ''); if (v != null) { draft.heading = v; touch(); } });
     btn('History', function () { window.open('/changelog', '_blank'); });
     btn('Password', openPassword);
+    btn('👁 Preview as visitor', function () { setPreview(true); }, '');
     barSave = btn('Save changes', save, 'ed-save'); btn('Discard', discard); btn('Exit', exit);
     btn('Log out', function () { if (dirty && !confirm('Unsaved changes will be lost. Log out?')) return; window.PortfolioAdmin.logout(); });
     document.body.appendChild(bar);
@@ -391,7 +457,7 @@
   }
   function guard(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } }
   function blockClicks(e) {   // in edit mode: click = select, double-click / Enter = open the editor (never the visitor popup)
-    if (!document.body.classList.contains('is-editing')) return;
+    if (!document.body.classList.contains('is-editing') || previewing) return;
     if (e.target.closest && e.target.closest('#card-modal') && document.body.classList.contains('ed-split')) {   // popup preview: never navigate / close by accident
       if (e.type === 'click') { if (e.target.closest('a')) e.preventDefault(); if (e.target.id === 'card-modal' || e.target.closest('#modal-close')) e.stopPropagation(); else previewClick(e); }
       return;
@@ -414,13 +480,13 @@
       src.then(function (c) {
         if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards) || !c.cards.length) throw new Error('no cards found in the starting content');
         draft = clone(c); saved = clone(c); contentVer = PF.version != null ? PF.version : null;
-        document.body.classList.add('is-editing'); buildBar(); syncBar(); rerender(); if (window.PortfolioPageEdit) window.PortfolioPageEdit.attach(draft, touch);
+        document.body.classList.add('is-editing'); frame(); buildBar(); syncBar(); rerender(); if (window.PortfolioPageEdit) window.PortfolioPageEdit.attach(draft, touch);
         window.addEventListener('beforeunload', guard);
         document.addEventListener('click', blockClicks, true); document.addEventListener('dblclick', blockClicks, true); document.addEventListener('keydown', blockClicks, true);
         if (!PF.content) toast('First save will copy your current site into the database.');
         var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, 'page');
       }).catch(function (e) { toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
-    exit: exit, upload: upload, toast: toast, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
+    exit: exit, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
   };
 })();

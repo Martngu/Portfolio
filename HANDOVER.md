@@ -1,4 +1,5 @@
 # >>> STANDING RULES FROM THE OWNER (read first, every session) <<<
+0. TOKEN LIMIT (owner is very upset when this is broken): when you are near the limit at ANY moment, STOP, say so to the owner, and do the handover immediately. Session 7 overran the limit while building R9.
 1. Read `REQUESTS.md` first. EVERY request the owner makes gets logged there (status + milestones for anything unfinished). Continue unfinished items before new work. Keep this rule in every future handover so it forms a chain.
 2. Work conservatively: small milestones, test each, update REQUESTS.md / MILESTONES.md / HANDOVER.md and ship the zip BEFORE the token budget runs out. Stop early rather than leave things half-written.
 3. Bump `BUILD` in `js/editor.js` on every shipped change (shown in the edit bar so the owner can see the new code is live).
@@ -64,3 +65,14 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 - Image blocks: `layout: below|left|right` + `text`. Page editor shows live previews.
 - Page overrides: `js/overrides.js` (public, applies) + `js/page-editor.js` (owner, edits). Home editor attaches it at enter(); About/Contact use `PortfolioPageEdit.enterPage`.
 - Next ideas: see R8 'Not covered'. Owner must still confirm everything live and compress profile.jpg (or replace it via edit mode — uploads are auto-resized).
+
+## Session 7 (R8 finished, R9 partly built) — build 4.5
+- R8 (M15–M18) shipped and tested earlier. R9 code was added at the very end of the session and is UNTESTED (see REQUESTS.md R9 for exact TODOs).
+- Files touched for R9: `js/editor.js` (stage, archive, frame, preview, hlBar), `js/cards.js` (`richHtml`), `js/project.js` (`rich`), `functions/api/content.js` (archive purge/strip), `css/admin.css`, `css/project.css`.
+- First thing next session: run a headless test of the home editor (open card → Card tab shows stage; Popup tab shows popup; delete flow via danger zone; Archive restore; Preview as visitor; highlight button), fix anything broken, then continue the R9 TODO list.
+- Testing tips: start servers and run tests in the SAME bash call; never `pkill -f wrangler` inside a call (kills the shell).
+
+## Session 8 — R9 finished (build 4.6)
+- All R9 milestones done + tested headlessly (home editor, Read more editor, About editor). Added `PortfolioPageEdit.pause()`, `ED.frame()` / `ED.previewBar()` / `ED.hlBar()` usage in project-editor.js and page-editor.js.
+- Nothing is verified on the live Cloudflare site yet. Next: owner feedback → log new requests in REQUESTS.md.
+- REMINDER: token-limit rule (top of this file) — stop and hand over when near the limit.

@@ -5,9 +5,15 @@
   function safeUrl(u) { u = String(u || '').trim(); return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(u) ? u : ''; }
   function ytId(v) { var m = String(v || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(String(v).trim()) ? String(v).trim() : ''); }
 
+  function rich(el, text) {   // **word** => highlighted span (DOM nodes only, no innerHTML)
+    String(text).split(/(\*\*[^*]+\*\*)/).forEach(function (seg) {
+      var m = /^\*\*([^*]+)\*\*$/.exec(seg);
+      if (m) el.appendChild(h('span', 'pp-hl', m[1])); else if (seg) el.appendChild(document.createTextNode(seg));
+    }); return el;
+  }
   var BLOCKS = {
     heading: function (b) { return h(b.level === 3 ? 'h3' : 'h2', 'pp-h', b.text); },
-    text: function (b) { var w = h('div', 'pp-text'); String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) w.appendChild(h('p', '', p.trim())); }); return w; },
+    text: function (b) { var w = h('div', 'pp-text'); String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) w.appendChild(rich(h('p', ''), p.trim())); }); return w; },
     quote: function (b) { var q = h('blockquote', 'pp-quote', b.text); if (b.cite) q.appendChild(h('cite', '', b.cite)); return q; },
     image: function (b) {
       var f = h('figure', 'pp-fig'), s = safeUrl(b.src); if (!s) return null;
@@ -16,7 +22,7 @@
       if (b.layout === 'left' || b.layout === 'right') {            // image with text beside it
         var w = h('div', 'pp-media pp-media--' + b.layout); w.appendChild(f);
         var t = h('div', 'pp-side-text');
-        String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) t.appendChild(h('p', 'pp-text', p.trim())); });
+        String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) t.appendChild(rich(h('p', 'pp-text'), p.trim())); });
         w.appendChild(t); return w;
       }
       return f;
@@ -36,7 +42,7 @@
       if (/^https?:/i.test(u)) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } if (b.type === 'download' || b.download) a.setAttribute('download', '');
       var w = h('div', 'pp-btnrow'); w.appendChild(a); return w;
     },
-    list: function (b) { var u = h('ul', 'pp-list'); (b.items || []).forEach(function (t) { if (String(t).trim()) u.appendChild(h('li', '', t)); }); return u.children.length ? u : null; },
+    list: function (b) { var u = h('ul', 'pp-list'); (b.items || []).forEach(function (t) { if (String(t).trim()) u.appendChild(rich(h('li', ''), String(t))); }); return u.children.length ? u : null; },
     divider: function () { return h('hr', 'pp-hr'); }
   };
 

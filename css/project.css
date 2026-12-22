@@ -67,3 +67,10 @@
 .pp-uc { text-align: center; padding: 28px 0 8px; } .pp-uc img { width: min(560px, 92%); height: auto; } .pp-uc h2 { margin: 14px 0 6px; }
 .pe-live-label { margin: 10px 0 4px; font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
 .pe-live { padding: 12px; border: 1px dashed var(--color-border); border-radius: 10px; }
+
+.pp-hl { color: var(--color-accent); background: rgba(127,255,0,.12); padding: 0 .3em; border-radius: 4px; font-weight: 600; }
+.pe-split { display: flex; gap: 18px; align-items: flex-start; } .pe-split--right { flex-direction: row-reverse; }
+.pe-split__img { flex: 0 0 46%; min-width: 0; } .pe-split__text { flex: 1; min-width: 0; }
+.pe-split__img .pe-img { width: 100%; max-height: none; }
+@media (max-width: 720px) { .pe-split, .pe-split--right { flex-direction: column; } .pe-split__img { flex: none; width: 100%; } }
+.ed-hlbar { display: flex; gap: 8px; align-items: center; margin: 2px 0 4px; font-size: .75rem; color: var(--color-text-muted); }

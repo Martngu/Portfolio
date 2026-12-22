@@ -28,7 +28,7 @@
     document.body.appendChild(pop); place(it.el);
   }
   function onClick(e) {
-    if (!ctx) return;
+    if (!ctx || ctx.paused) return;
     if (e.target.closest && e.target.closest('.ed-pop, .ed-bar, .ed-dlg, .ed-ov')) return;
     var t = e.target, hit = ctx.items.filter(function (it) { return it.kind !== 'text' && (it.el === t || it.el.contains(t)); });
     hit.sort(function (a, b) { return (a.kind === 'img' ? 0 : 1) - (b.kind === 'img' ? 0 : 1); });   // image wins over its wrapping link
@@ -66,6 +66,10 @@
   function leave(url) { if (dirty && !confirm('You have unsaved changes. Leave anyway?')) return; dirty = false; location.href = url; }
   PE = window.PortfolioPageEdit = {
     touched: false, attach: attach,
+    pause: function (on) {   // used by "Preview as visitor": switch editing off/on without losing edits
+      if (!ctx) return; ctx.paused = on; closePop(); document.body.classList.toggle('pg-editing', !on);
+      ctx.items.forEach(function (it) { if (it.kind !== 'text') return; if (on) it.el.removeAttribute('contenteditable'); else { it.el.setAttribute('contenteditable', 'plaintext-only'); if (it.el.contentEditable !== 'plaintext-only') it.el.setAttribute('contenteditable', 'true'); } });
+    },
     enterPage: function (state, apiFn) {     // About / Contact (pages without cards)
       if (document.body.classList.contains('is-editing-page')) { leave(location.pathname); return; }
       ED = window.PortfolioEditor; api = apiFn; ED.setApi(apiFn);
@@ -73,10 +77,14 @@
         ED.setVer(d.version != null ? d.version : null);
         return d.content || fetch('/seed/content.json', { cache: 'no-store' }).then(function (r) { return r.json(); });
       }).then(function (c) {
-        draft = clone(c); saved = clone(c); document.body.classList.add('is-editing-page');
+        draft = clone(c); saved = clone(c); document.body.classList.add('is-editing-page'); ED.frame();
         bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing page'); st.id = 'pg-state'; bar.appendChild(st);
         var vr = h('span', 'ed-ver'); vr.id = 'pg-ver'; bar.appendChild(vr);
         barSave = btn('Save changes', save, 'ed-save'); btn('Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; dirty = false; location.reload(); });
+        var pvb; btn('👁 Preview as visitor', function () {
+          PE.pause(true); document.body.classList.add('ed-previewing');
+          pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); PE.pause(false); }, save);
+        }, '');
         btn('History', function () { window.open('/changelog', '_blank'); }); btn('Exit', function () { leave(location.pathname); });
         document.body.appendChild(bar); window.addEventListener('beforeunload', guard);
         attach(draft, function () { dirty = true; sync(); }); sync();

@@ -161,6 +161,22 @@
     if (mExtLink) _origExtHTML = mExtLink.innerHTML;
   }
 
+  /* Rich text: **word** = highlighted word. Everything is HTML-escaped first, so owner text can never inject markup. */
+  function escHtml(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function richHtml(text, programNames) {
+    return String(text).split(/(\*\*[^*]+\*\*)/).map(function (seg) {
+      var m = /^\*\*([^*]+)\*\*$/.exec(seg);
+      if (m) return '<span class="program-highlight">' + escHtml(m[1]) + '</span>';
+      var html = escHtml(seg);
+      (programNames || []).forEach(function (prog) {
+        if (!prog) return;
+        var re = new RegExp('(' + escHtml(prog).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+        html = html.replace(re, '<span class="program-highlight">$1</span>');
+      });
+      return html;
+    }).join('');
+  }
+
   /**
    * openModal - populate and show the modal with structured data from card.
    * @param {HTMLElement} card
@@ -211,7 +227,7 @@
     }
 
     /* Populate OVERVIEW */
-    if (mOverview) mOverview.textContent = overview;
+    if (mOverview) { mOverview.innerHTML = richHtml(overview, []).replace(/\n/g, '<br>'); }
 
     /* Dynamic section header: EXPERIENCE for skills, KEY CONTRIBUTIONS for projects */
     const isSkillCard = card.closest('#panel-skillset') !== null ||
@@ -232,14 +248,7 @@
           const trimmed = text.trim();
           if (!trimmed) return;
           const li = document.createElement('li');
-          /* Highlight program names with a glimmer span */
-          let html = trimmed;
-          programNames.forEach(function (prog) {
-            if (prog) {
-              var regex = new RegExp('(' + prog.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + ')', 'gi');
-              html = html.replace(regex, '<span class="program-highlight">$1</span>');
-            }
-          });
+          let html = richHtml(trimmed, programNames);
           li.innerHTML = html;
           mContributions.appendChild(li);
         });

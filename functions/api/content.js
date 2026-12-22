@@ -6,6 +6,7 @@ export async function onRequestGet({ request, env }) {
   let content = row ? JSON.parse(row.json) : null, version = null;
   const owner = await getUser(request, env);
   if (content && !owner) {
+    delete content.archive;
     content.cards = content.cards.filter((c) => !c.hidden)
       .map((c) => (c.detail && c.detail.underConstruction ? { ...c, detail: { ...c.detail, blocks: [] } } : c));
   }
@@ -19,11 +20,13 @@ export async function onRequestPut({ request, env }) {
   if (text.length > 1_500_000) return json({ error: 'Content too large.' }, 413);
   let c; try { c = JSON.parse(text); } catch { return json({ error: 'bad json' }, 400); }
   if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards)) return json({ error: 'invalid content' }, 400);
+  if (Array.isArray(c.archive)) c.archive = c.archive.filter((e) => e && e.card && Date.now() - Number(e.deletedAt || 0) < 30 * 864e5);   // archive keeps deleted cards 30 days
+  const text2 = JSON.stringify(c);
   const prev = await env.DB.prepare("SELECT json FROM content WHERE key='site'").first();
   let old = null; try { old = prev ? JSON.parse(prev.json) : null; } catch {}
   await env.DB.prepare(
     "INSERT INTO content(key,json,updated_at) VALUES('site',?,?) ON CONFLICT(key) DO UPDATE SET json=excluded.json,updated_at=excluded.updated_at"
-  ).bind(text, Math.floor(Date.now() / 1000)).run();
-  if (!prev || prev.json !== text) await logChange(env, old, text, c);
+  ).bind(text2, Math.floor(Date.now() / 1000)).run();
+  if (!prev || prev.json !== text2) await logChange(env, old, text2, c);
   return json({ ok: true, version: await currentVersion(env) });
 }

@@ -41,3 +41,17 @@ Statuses: DONE · PARTIAL · TODO · UNVERIFIED-LIVE (built and tested locally, 
 - [x] M18 DONE (build 4.4): edit mode now works on the home hero, About and Contact: click text to type, click an image (e.g. profile picture) to replace it + alt text, click a button/link to change label + URL. Stored in `content.overrides[page]["tag:n"]`, applied for everyone by `js/overrides.js`. Files: `js/overrides.js`, `js/page-editor.js`.
 - Not covered (ideas for later): nav bar links, the left social rail (LinkedIn/GitHub), editing the project-page header (it comes from the card), adding brand-new sections to About/Contact. Keys are positional (`p:3` = 4th <p> in <main>): if the HTML structure of a page is changed, old overrides may land on the wrong element.
 - STATUS: PARTIAL -> UNVERIFIED-LIVE (all milestones built and tested headlessly; owner must confirm on the live site).
+
+## R9 — Show the card + overview while editing; harder Delete + 30-day archive; obvious edit mode; Preview as visitor; Read more button; highlighting; text next to an image — DONE (build 4.6), UNVERIFIED-LIVE
+All tested headlessly (mocked API) in session 8:
+- [x] M19 Card tab shows the real front card on a stage; other tabs show the visitor popup; bar button "Cards: Compact / Full text".
+- [x] M20 Delete only via "Danger zone" in the Card tab (type DELETE) → Archive (30 days; bar "Archive" dialog: Restore / Delete forever; server purges >30 days and hides archive from visitors).
+- [x] M21 Green screen border + "EDIT MODE" ribbon on home, Read more pages and About/Contact (`ED.frame()`).
+- [x] M22 "👁 Preview as visitor" on home, Read more pages and About/Contact (unsaved draft; "← Back to editing" / Save in the preview pill).
+- [x] M23 Read more button: works — appears in the popup when the card has "Give this card its own page" ticked AND was saved, and the card is not "Coming soon" (coming-soon cards hide all buttons). Not shown on the card front (only in the popup).
+- [x] M24 Highlighting: `**word**` + "✨ Highlight selected words" button in popup overview/contributions and in Read more text/list/quote/side-text; words in "Programs used" glow automatically.
+- [x] M25 "Image + text" block (side by side, WYSIWYG in the editor, layout buttons at the top of every image block). Note: an image block with no image yet shows nothing to visitors.
+- Remaining: owner confirms live.
+
+## R10 — Standing rule: stop at the token limit — DONE (recorded)
+The owner is upset that a session went over the token limit. RULE: the moment you are near the limit — at ANY point, even mid-task — STOP, tell the owner plainly you are near the limit, and write/update the handover (REQUESTS.md, MILESTONES.md, HANDOVER.md) and ship the zip. Do not start another big patch when budget is low. Prefer many small, tested steps over one giant script. Keep this rule in every future handover.
