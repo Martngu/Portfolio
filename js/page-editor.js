@@ -85,7 +85,7 @@
           PE.pause(true); document.body.classList.add('ed-previewing');
           pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); PE.pause(false); }, save);
         }, '');
-        btn('History', function () { window.open('/changelog', '_blank'); }); btn('Exit', function () { if (dirty && !confirm('You have unsaved changes. Leave edit mode?')) return; dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname; });
+        btn('🕘 Changes', function () { ED.review({ history: true, saved: function () { return saved; }, draft: function () { return draft; }, save: save }); }); btn('Exit', function () { if (dirty && !confirm('You have unsaved changes. Leave edit mode?')) return; dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname; });
         document.body.appendChild(bar); window.addEventListener('beforeunload', guard);
         attach(draft, function () { dirty = true; sync(); }); sync();
         ED.toast('Click any text to edit it. Click an image or button to change it.');

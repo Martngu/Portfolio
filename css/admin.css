@@ -180,3 +180,13 @@ html:has(body.is-editing), html:has(body.is-editing-page), .is-editing *, .is-ed
 .ed-diff__line { padding: 4px 8px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; line-height: 1.5; }
 .ed-diff__old { background: rgba(255, 80, 80, .1); } .ed-diff__new { background: rgba(127, 255, 0, .08); margin-top: 4px; }
 .ed-diff__line mark { color: inherit; border-radius: 2px; background: rgba(127, 255, 0, .3); } .ed-diff__old mark { background: rgba(255, 80, 80, .35); }
+
+/* Read more page: editable description, side panel, history list */
+.pe-lead { cursor: text; border-radius: 6px; outline: 1px dashed var(--color-accent-glow); outline-offset: 5px; white-space: pre-wrap; }
+.pe-lead:focus { outline: 1px solid var(--color-accent); }
+.pe-lead:empty::before { content: attr(data-ph); opacity: .5; }
+body.pe-side { padding-right: 440px; }
+body.pe-side .ed-bar { left: calc(50% - 220px); max-width: calc(100vw - 464px); }
+@media (max-width: 900px) { body.pe-side { padding-right: 0; padding-bottom: 55vh; } body.pe-side .ed-bar { display: none; } }
+.ed-hist { margin-top: 16px; } .ed-hist summary { cursor: pointer; margin-bottom: 10px; font-weight: 600; }
+.ed-hist .ed-diff__line { white-space: pre-wrap; padding-left: 0; }

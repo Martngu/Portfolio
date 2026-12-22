@@ -109,3 +109,6 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 
 ## R18/R19 (build 5.8)
 - Never start the editor before `window.__portfolioReady` resolves (see R19). Tested headlessly with a mocked, slow API; not on the live site.
+
+## R20 (build 5.9)
+- See REQUESTS.md R20. Tested headlessly with a mocked API. Breadcrumb title only refreshes on the next full redraw.

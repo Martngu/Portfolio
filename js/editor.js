@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.8';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.10';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -284,7 +284,7 @@
 
   /* ---------- "Changes" review: what is different from the last save ---------- */
   var NAMES = { title: 'Title', desc: 'Short description', tag: 'Tag', date: 'Date', thumb: 'Card picture', thumbAlt: 'Picture alt text', comingSoon: 'Blur / coming soon', hidden: 'Hidden', youtube: 'Video', youtubeSoon: 'Video coming soon', buttons: 'Buttons', tab: 'Tab', facts: 'Page facts', media: 'Popup shows', popupImage: 'Popup picture', style: 'Style',
-    modal: 'Popup', detail: 'Read more', enabled: 'page on', slug: 'page address', blocks: 'page content', underConstruction: 'under construction', role: 'role', platform: 'platform', team: 'team size', duration: 'duration', programs: 'programs', overview: 'overview', contributions: 'contributions' };
+    lead: 'description', modal: 'Popup', detail: 'Read more', enabled: 'page on', slug: 'page address', blocks: 'page content', underConstruction: 'under construction', role: 'role', platform: 'platform', team: 'team size', duration: 'duration', programs: 'programs', overview: 'overview', contributions: 'contributions' };
   function show_(v) {
     if (v === true) return 'on'; if (v === false || v == null || v === '') return '—';
     if (Array.isArray(v)) return v.map(function (x) { return typeof x === 'string' ? x : [x.type, x.label || x.value, x.text, (x.items || []).join(', '), x.url || x.src, x.layout, x.soon ? 'coming soon' : '', x.hide ? 'hidden' : ''].filter(Boolean).join(' · '); }).join('\n') || '—';
@@ -338,7 +338,17 @@
     el.appendChild(h('mark', '', text.slice(s, text.length - e))); el.appendChild(document.createTextNode(text.slice(text.length - e)));
     return el;
   }
-  function review(o) {   // o = { saved(), draft(), save(), reverted() }
+  function history_(body, open) {
+    var d = h('details', 'ed-hist'), list = h('div'); d.open = !!open; d.appendChild(h('summary', '', '🕘 Earlier saves')); d.appendChild(list); body.appendChild(d);
+    list.appendChild(h('p', 'admin-hint', 'Loading…'));
+    api('/api/changelog').then(function (r) {
+      list.textContent = '';
+      (r.entries || []).forEach(function (x) { var it = h('div', 'ed-diff'); it.appendChild(h('strong', '', '#' + x.id + ' · ' + new Date(x.created_at * 1000).toLocaleString())); it.appendChild(h('div', 'ed-diff__line', x.summary)); list.appendChild(it); });
+      if (!list.children.length) list.appendChild(h('p', 'admin-hint', 'Nothing saved yet.'));
+      var a = h('a', 'admin-btn admin-btn--ghost ed-small', 'Restore an older version…'); a.href = '/changelog'; a.target = '_blank'; list.appendChild(a);
+    }).catch(function (e) { list.textContent = ''; list.appendChild(h('p', 'admin-hint', 'Could not load the history: ' + e.message)); });
+  }
+  function review(o) {   // o = { saved(), draft(), save(), reverted(), history: open the list of earlier saves }
     if (document.querySelector('.ed-review')) return;
     var ov = h('div', 'ed-ov ed-review'), box = h('div', 'ed-dlg'), head = h('div', 'ed-dlg__head'), body = h('div', 'ed-dlg__body'), foot = h('div', 'ed-dlg__foot');
     var title = h('strong', 'ed-dlg__title'); head.appendChild(title); box.appendChild(head); box.appendChild(body); box.appendChild(foot); ov.appendChild(box);
@@ -348,7 +358,7 @@
     ok.onclick = function () { close(); o.save(); }; no.onclick = close; foot.appendChild(h('span', 'ed-spacer')); foot.appendChild(ok); foot.appendChild(no);
     document.addEventListener('keydown', key, true);
     function draw() {
-      var list = listChanges(o.saved(), o.draft()), last = '';
+      var list = listChanges(o.saved(), o.draft()), last = '', keep = body.querySelector('.ed-hist');
       title.textContent = list.length ? list.length + ' unsaved change' + (list.length > 1 ? 's' : '') : 'No unsaved changes';
       body.textContent = ''; ok.disabled = !list.length;
       list.forEach(function (c) {
@@ -357,11 +367,12 @@
         if (c.undo && o.reverted) { var u = h('button', 'admin-btn admin-btn--ghost ed-small', '↶ Undo this'); u.type = 'button'; u.onclick = function () { c.undo(); o.reverted(); draw(); }; top.appendChild(u); }
         item.appendChild(top); item.appendChild(diffLine('old', c.before, c.after)); item.appendChild(diffLine('new', c.after, c.before)); body.appendChild(item);
       });
+      if (keep) body.appendChild(keep); else history_(body, o.history);
     }
     document.body.appendChild(ov); draw();
   }
-  function reviewHome() {
-    review({ saved: function () { return saved; }, draft: function () { return draft; }, save: save,
+  function reviewHome(history) {
+    review({ history: history === true, saved: function () { return saved; }, draft: function () { return draft; }, save: save,
       reverted: function () { dirty = JSON.stringify(draft) !== JSON.stringify(saved); histPush(); closeDlg(); rerender(); syncBar(); } });
   }
 
@@ -404,7 +415,7 @@
   function footBtns(d, extra) {
     if (extra) extra(d.foot);
     d.foot.appendChild(h('span', 'ed-spacer'));
-    var s = h('button', 'admin-btn ed-small ed-save', 'Save changes'); s.type = 'button'; s.onclick = reviewHome; d.foot.appendChild(s); dlgSave = s; syncBar();
+    var s = h('button', 'admin-btn ed-small ed-save', 'Save changes'); s.type = 'button'; s.onclick = function () { reviewHome(); }; d.foot.appendChild(s); dlgSave = s; syncBar();
     var done = h('button', 'admin-btn admin-btn--ghost ed-small', 'Done'); done.type = 'button'; done.onclick = closeDlg; d.foot.appendChild(done);
   }
   function grid(parent) { var g = h('div', 'ed-grid'); parent.appendChild(g); return g; }
@@ -412,8 +423,8 @@
 
   // "Page facts": the small labels at the top of the Read more page
   var FACTS = [['tag', 'Tag'], ['role', 'Role'], ['platform', 'Platform'], ['duration', 'Duration'], ['programs', 'Programs used'], ['date', 'Date']];
-  function drawFacts(g) {
-    var c = card(openId), m = c.modal || {};
+  function drawFacts(g, c, touch) {
+    var m = c.modal || {};
     var source = { tag: c.tag, role: m.role, platform: m.platform, duration: m.duration, programs: m.programs,
       date: String(c.date || m.date || '').replace(/[\[\]]/g, '').replace(/^Date:\s*/i, '') };
     var list = clone(c.facts || []);
@@ -528,7 +539,7 @@
           dz.appendChild(ti); dz.appendChild(go); ti.focus();
         };
       }
-      if (cur === 'facts') drawFacts(g);
+      if (cur === 'facts') drawFacts(g, card(openId), touch);
       if (cur === 'popup') {
         d.body.insertBefore(h('p', 'admin-hint', 'Highlighting: words listed in “Programs used” glow automatically. To highlight any other words, select them and press ✨ Highlight (or wrap them like **this**).'), g);
         var yb = full(h('div', 'ed-btnbox')); g.appendChild(yb); yb.appendChild(h('strong', '', 'Top of the popup: video or picture'));
@@ -668,11 +679,11 @@
     btn('Tabs', openTabs); btn('Archive', openArchive);
     var cv = btn('Cards: Compact', function () { showFull = !showFull; document.body.classList.toggle('ed-fullcards', showFull); cv.textContent = showFull ? 'Cards: Full text' : 'Cards: Compact'; });
     btn('Page heading', function () { var v = prompt('Heading above the tabs:', draft.heading || ''); if (v != null) { draft.heading = v; touch(); } });
-    btn('History', function () { window.open('/changelog', '_blank'); });
+    btn('🕘 Changes', function () { reviewHome(true); });
     btn('Password', openPassword);
     btn('↶ Undo', function () { histGo(-1); }); btn('↷ Redo', function () { histGo(1); });
     btn('👁 Preview as visitor', function () { setPreview(true); }, '');
-    barSave = btn('Save changes', reviewHome, 'ed-save'); btn('Discard', discard); btn('Exit', exit);
+    barSave = btn('Save changes', function () { reviewHome(); }, 'ed-save'); btn('Discard', discard); btn('Exit', exit);
     btn('Log out', function () { if (dirty && !confirm('Unsaved changes will be lost. Log out?')) return; window.PortfolioAdmin.logout(); });
     document.body.appendChild(bar);
   }
@@ -735,6 +746,6 @@
         var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, new URLSearchParams(location.search).get('tab') || 'page');
       }).catch(function (e) { entering = false; toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
-    exit: exit, review: review, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
+    exit: exit, review: review, drawFacts: drawFacts, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
   };
 })();

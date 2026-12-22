@@ -113,3 +113,9 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 - [x] Changes review (old/new, per-item undo on home + Read more) shown when pressing Save (`review` in js/editor.js).
 - [x] Logo pulses on click.
 - [x] Compressed 5 images in assets/images (same names). Owner removed the unused mp4.
+
+## R20 (build 5.9) — DONE, UNVERIFIED-LIVE
+- [x] "Changes" button (all editor bars): unsaved changes + earlier saves.
+- [x] Read more page: "Edit card details" / "Edit page facts" open a side panel on the same page, previewed live.
+- [x] Read more description editable on the page (`detail.lead`, this page only; empty = card description).
+- [x] (5.10) The two buttons are now one "Edit details" button with two tabs in the side panel.

@@ -56,15 +56,13 @@
     });
   }
 
-  function show(c) {
-    var root = document.getElementById('project'); root.textContent = '';
+  function header(c) {
     var label = c.title || 'Project';
-    document.title = 'About ' + label + ' — Martin Nguyen';
-    crumbs([{ label: 'Home', href: '/' }, { label: label, href: '/?open=' + encodeURIComponent(c.id) }, { label: 'About ' + label }]);
     var head = h('header', 'pp-head');
     if (c.thumb && safeUrl(c.thumb)) { var i = h('img', 'pp-cover'); i.src = safeUrl(c.thumb); i.alt = c.thumbAlt || ''; head.appendChild(i); }
     head.appendChild(h('h1', '', 'About ' + label));
-    if (c.desc) head.appendChild(h('p', 'pp-lead', c.desc));
+    var lead = (c.detail && c.detail.lead) || c.desc;   // the page can have its own description
+    if (lead || P.editing) head.appendChild(h('p', 'pp-lead', lead || ''));
     var meta = h('div', 'pp-meta'); var m = c.modal || {};
     var source = { tag: c.tag, role: m.role, platform: m.platform, duration: m.duration, programs: m.programs,
       date: String(c.date || m.date || '').replace(/[\[\]]/g, '').replace(/^Date:\s*/i, '') };
@@ -73,7 +71,14 @@
       if (v && !x.hide) meta.appendChild(h('span', 'pp-chip', x.label ? x.label + ': ' + v : v));
     });
     if (meta.children.length) head.appendChild(meta);
-    root.appendChild(head);
+    return head;
+  }
+  function show(c) {
+    var root = document.getElementById('project'); root.textContent = '';
+    var label = c.title || 'Project';
+    document.title = 'About ' + label + ' — Martin Nguyen';
+    crumbs([{ label: 'Home', href: '/' }, { label: label, href: '/?open=' + encodeURIComponent(c.id) }, { label: 'About ' + label }]);
+    root.appendChild(header(c));
     if (c.detail && c.detail.underConstruction && !P.editing) {      // placeholder: the real blocks are kept but not shown
       var uc = h('div', 'pp-uc'), im = h('img'); im.src = '/assets/images/under-construction.png'; im.alt = 'Under construction'; uc.appendChild(im);
       uc.appendChild(h('h2', '', 'This page is under construction')); uc.appendChild(h('p', 'pp-text', 'Check back soon — I’m still working on it.'));
@@ -93,7 +98,7 @@
     crumbs([{ label: 'Home', href: '/' }, { label: 'Not found' }]);
   }
 
-  var P = window.PortfolioProject = { editing: false, content: null, card: null, show: show, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug };
+  var P = window.PortfolioProject = { editing: false, content: null, card: null, show: show, header: header, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug };
   P.ready = fetch('/api/content').then(function (r) { return r.json(); }).then(function (d) {
     var s = slug(), c = d.content && d.content.cards.filter(function (x) { return x.detail && x.detail.enabled && (x.detail.slug || x.id) === s; })[0];
     P.content = d.content; P.card = c || null; P.version = d.version;
