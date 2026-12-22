@@ -67,3 +67,8 @@ The owner is upset that a session went over the token limit. RULE: the moment yo
 - [x] M33 DONE (4.8): Highlight explanation: show which words auto-glow (from "Programs used") + what happens when retyped.
 - [x] M34 DONE (4.7): About page button says "View my CV".
 - R11 caveats: M31 (visitors get a placeholder instead of real thumbnail/video/URLs of Coming-soon cards) is code-only on the server (`functions/api/content.js`) — verify on the live site in a private window. About/Contact have no draft-level undo (only the browser's own undo while typing). The 'View Project' vs 'Thales Group' label mismatch the owner noticed in a screenshot was not reproduced — if it persists, check `data-ext-label` in `js/content-loader.js` buildCard and `extLabel` in `js/cards.js`.
+
+## R12 — Standing rules: always state the version number; do not re-send the assets folder — DONE (recorded, build 4.8)
+- ALWAYS tell the owner the current version number (`BUILD` in `js/editor.js`, shown in the edit bar as `vX.Y`) in every reply that ships files, and say what changed in that version.
+- The zip must NOT include the `assets/` folder, unless the owner adds something new or a NEW asset file is created for him (then include ONLY that new file, and say so). Build the zip with: `zip -qr ... portfolio-editor -x 'portfolio-editor/assets/*'`.
+- Assets already delivered (must stay in his repo, don't resend): `assets/images/under-construction.png` (v4.2), `assets/images/coming-soon.svg` (v4.8). His own files (`profile.jpg`, `cv.pdf`, card thumbnails) are his and were never in my zip.
