@@ -25,8 +25,20 @@ npm install
 npx wrangler d1 execute DB --local --file=schema.sql
 npx wrangler pages dev . --port 8788
 ```
-Forgot your password? Delete the user row in the D1 console (`DELETE FROM users; DELETE FROM sessions;`) and register again.
 If the database is ever empty, the site falls back to the static cards in `index.html`.
+
+## Forgot password
+Open the green login strip → **Forgot password?**. Enter your email, a code, and a new password. The code can be:
+- **Your setup code** (the `SETUP_CODE` secret; works for reset if it is at least 8 characters). Keep it long and private: it can reset your password.
+- **An emailed code** (optional setup): create a free account at resend.com using your owner email, make an API key, add it in Cloudflare → your Pages project → Settings → Variables and Secrets as secret `RESEND_API_KEY`, then redeploy. The default sender only delivers to the Resend account's own email. To use your own sender, verify a domain in Resend and set `MAIL_FROM`.
+
+Last resort: in the D1 console run `DELETE FROM users; DELETE FROM sessions;` and register again.
+
+## Releasing a change
+`python3 scripts/bump-version.py 5.0`, then commit and push. The edit bar shows the version that is live.
+
+## Working with an AI assistant
+Ask it to read `HANDOVER.md` first. It must warn you before it reaches its usage limit, work in small finished steps, and update the handover after each one.
 
 ## Change password
 Edit mode → **Password** (needs your current password; other sessions are logged out).

@@ -72,3 +72,13 @@ The owner is upset that a session went over the token limit. RULE: the moment yo
 - ALWAYS tell the owner the current version number (`BUILD` in `js/editor.js`, shown in the edit bar as `vX.Y`) in every reply that ships files, and say what changed in that version.
 - The zip must NOT include the `assets/` folder, unless the owner adds something new or a NEW asset file is created for him (then include ONLY that new file, and say so). Build the zip with: `zip -qr ... portfolio-editor -x 'portfolio-editor/assets/*'`.
 - Assets already delivered (must stay in his repo, don't resend): `assets/images/under-construction.png` (v4.2), `assets/images/coming-soon.svg` (v4.8). His own files (`profile.jpg`, `cv.pdf`, card thumbnails) are his and were never in my zip.
+
+## R13 — Live site stuck on 4.6 / thick border; forgot-password reset by emailed code; organic breathing matrix logo; warn before the usage cap and write that into handover/manual — DONE (build 4.9), UNVERIFIED-LIVE
+- [x] M35 Stale cached scripts fixed (versioned URLs + no-cache). Border was the old 4.6 script; 4.8+ has the thin top line. Label moved off the logo; edit bar no longer wraps on desktop.
+- [x] M36 Forgot password: emailed one-time code (needs `RESEND_API_KEY`) or setup code. See README.
+- [x] M37 New logo (`js/logo.js`).
+- [x] M38 Cap-warning rule added to HANDOVER.md and README.md.
+- [ ] Owner: push, confirm the bar says v4.9, try the reset.
+
+## R14 — Logo: not letters; futuristic, game pause-menu feel that fits him — DONE (build 5.0), UNVERIFIED-LIVE
+- [ ] Owner to approve the look.

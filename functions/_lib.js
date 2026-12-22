@@ -24,7 +24,7 @@ export function safeEqual(a, b) {
   return r === 0;
 }
 
-const sha256 = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+export const sha256 = async (s) => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
 
 export async function createSession(env, userId) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -66,24 +66,32 @@ export async function requireAdmin(request, env) {
   return null;
 }
 
-// Throttle: 8 failed attempts per 15 min per IP.
-export async function throttled(env, request) {
-  const ip = request.headers.get('cf-connecting-ip') || 'x';
+// Throttle: 8 failed attempts per 15 min per IP. `scope` keeps separate counters (e.g. password reset).
+const ipKey = (request, scope = '') => scope + (request.headers.get('cf-connecting-ip') || 'x');
+export async function throttled(env, request, scope) {
   const now = Math.floor(Date.now() / 1000);
-  const row = await env.DB.prepare('SELECT count,window_start FROM attempts WHERE ip=?').bind(ip).first();
+  const row = await env.DB.prepare('SELECT count,window_start FROM attempts WHERE ip=?').bind(ipKey(request, scope)).first();
   return !!row && now - row.window_start < 900 && row.count >= 8;
 }
-export async function recordFail(env, request) {
-  const ip = request.headers.get('cf-connecting-ip') || 'x';
+export async function recordFail(env, request, scope) {
   const now = Math.floor(Date.now() / 1000);
   await env.DB.prepare(
     `INSERT INTO attempts(ip,count,window_start) VALUES(?,1,?)
      ON CONFLICT(ip) DO UPDATE SET count = CASE WHEN ?-window_start>=900 THEN 1 ELSE count+1 END,
        window_start = CASE WHEN ?-window_start>=900 THEN ? ELSE window_start END`
-  ).bind(ip, now, now, now, now).run();
+  ).bind(ipKey(request, scope), now, now, now, now).run();
 }
-export const clearFails = (env, request) =>
-  env.DB.prepare('DELETE FROM attempts WHERE ip=?').bind(request.headers.get('cf-connecting-ip') || 'x').run();
+export const clearFails = (env, request, scope) =>
+  env.DB.prepare('DELETE FROM attempts WHERE ip=?').bind(ipKey(request, scope)).run();
+
+// ---- Password reset codes (one active code at a time) ----
+export const ensureResets = (env) => env.DB.prepare(
+  'CREATE TABLE IF NOT EXISTS resets (id INTEGER PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL, tries INTEGER NOT NULL)'
+).run();
+export const newResetCode = () => {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no 0/O/1/I
+  return [...crypto.getRandomValues(new Uint8Array(10))].map((n) => abc[n % 32]).join('');
+};
 
 // Only this address may register or log in (override with the ALLOWED_EMAIL variable).
 export const allowedEmail = (env) => String(env.ALLOWED_EMAIL || 'martin.nguyen.hkn@gmail.com').trim().toLowerCase();

@@ -143,3 +143,7 @@ body.is-editing.ed-fullcards .card--project .card__thumb { aspect-ratio: auto; }
 .ed-save { min-width: 138px; white-space: nowrap; }
 
 .ed-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 12px 8px; } .ed-chip { font-size: .7rem; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--color-border); color: var(--color-text-muted); background: rgba(255,255,255,.04); }
+.admin-link { display: block; margin: 12px auto 0; background: none; border: 0; padding: 4px; color: var(--color-accent); font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
+/* 4.9: label sits beside the centre logo; bar uses the full width before wrapping */
+.ed-frame__tag { left: calc(50% + 46px); transform: none; }
+.ed-bar { width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; }

@@ -2,6 +2,7 @@
    Editor code (js/editor.js) is only downloaded after a successful login + clicking Edit mode. */
 (function () {
   'use strict';
+  var V = '5.0';
   var state = { registered: true, loggedIn: false, email: null, needsCode: false };
 
   function api(path, method, body, raw) {
@@ -46,6 +47,11 @@
     var cancel = h('button', 'admin-btn admin-btn--ghost', 'Cancel'); cancel.type = 'button';
     var go = h('button', 'admin-btn', register ? 'Create account' : 'Log in'); go.type = 'submit';
     row.appendChild(cancel); row.appendChild(go); box.appendChild(row);
+    if (!register) {
+      var forgot = h('button', 'admin-link', 'Forgot password?'); forgot.type = 'button';
+      forgot.addEventListener('click', function () { var typed = email.value; close(); openReset(typed); });
+      box.appendChild(forgot);
+    }
     ov.appendChild(box); document.body.appendChild(ov); email.focus();
     function close() { ov.remove(); document.removeEventListener('keydown', esc); }
     function esc(e) { if (e.key === 'Escape') close(); }
@@ -59,6 +65,45 @@
         .then(function () { close(); return refresh(); })
         .then(function () { enterIfRequested(true); })
         .catch(function (x) { err.textContent = x.message; go.disabled = false; });
+    });
+  }
+
+  /* ---------- forgot password: emailed one-time code, or the setup code ---------- */
+  function openReset(prefill) {
+    var ov = h('div', 'admin-overlay'); var box = h('form', 'admin-modal'); box.noValidate = true;
+    box.appendChild(h('h2', '', 'Reset password'));
+    box.appendChild(h('p', 'admin-hint', 'Get a code by email, or type your Cloudflare setup code. Then choose a new password.'));
+    function field(label, type, ac) {
+      var l = h('label', 'admin-field'); l.appendChild(h('span', '', label));
+      var i = h('input'); i.type = type; i.autocomplete = ac; l.appendChild(i); box.appendChild(l); return i;
+    }
+    var email = field('Email', 'email', 'username'); email.value = prefill || '';
+    var send = h('button', 'admin-btn admin-btn--ghost', 'Email me a code'); send.type = 'button'; box.appendChild(send);
+    var code = field('Reset code or setup code', 'text', 'off');
+    var next = field('New password (min. 10 characters)', 'password', 'new-password');
+    var msg = h('p', 'admin-error'); msg.setAttribute('role', 'alert'); box.appendChild(msg);
+    var row = h('div', 'admin-row');
+    var cancel = h('button', 'admin-btn admin-btn--ghost', 'Cancel'); cancel.type = 'button';
+    var go = h('button', 'admin-btn', 'Set new password'); go.type = 'submit';
+    row.appendChild(cancel); row.appendChild(go); box.appendChild(row);
+    ov.appendChild(box); document.body.appendChild(ov); email.focus();
+    function close() { ov.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', esc);
+    cancel.addEventListener('click', close);
+    send.addEventListener('click', function () {
+      msg.textContent = ''; send.disabled = true;
+      api('/api/auth/forgot', 'POST', { email: email.value })
+        .then(function () { msg.textContent = 'If that is the owner address, a code is on its way (check spam). It lasts 15 minutes.'; })
+        .catch(function (x) { msg.textContent = x.message; })
+        .then(function () { send.disabled = false; });
+    });
+    box.addEventListener('submit', function (e) {
+      e.preventDefault(); msg.textContent = ''; go.disabled = true;
+      api('/api/auth/reset', 'POST', { email: email.value, code: code.value, next: next.value })
+        .then(function () { close(); return refresh(); })
+        .then(function () { enterIfRequested(true); })
+        .catch(function (x) { msg.textContent = x.message; go.disabled = false; });
     });
   }
 
@@ -92,13 +137,13 @@
   var scripts = {};
   function loadScript(src) {
     if (scripts[src]) return scripts[src];
-    return (scripts[src] = new Promise(function (res, rej) { var t = document.createElement('script'); t.src = src; t.onload = res; t.onerror = function () { delete scripts[src]; rej(); }; document.head.appendChild(t); }));
+    return (scripts[src] = new Promise(function (res, rej) { var t = document.createElement('script'); t.src = src + '?v=' + V; t.onload = res; t.onerror = function () { delete scripts[src]; rej(); }; document.head.appendChild(t); }));
   }
   var editorP;
   function loadEditor() {
     if (editorP) return editorP;
     editorP = new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = '/js/editor.js'; s.onload = res; s.onerror = function () { editorP = null; rej(); };
+      var s = document.createElement('script'); s.src = '/js/editor.js?v=' + V; s.onload = res; s.onerror = function () { editorP = null; rej(); };
       document.head.appendChild(s);
     });
     return editorP;

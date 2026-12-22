@@ -1,9 +1,9 @@
 # >>> STANDING RULES FROM THE OWNER (read first, every session) <<<
-00. ALWAYS state the current version number (BUILD, now 4.8) in every reply, and NEVER include the `assets/` folder in the zip unless the owner adds something new (see REQUESTS.md R12). Ship the zip early and after every milestone.
-0. TOKEN LIMIT (owner is very upset when this is broken): when you are near the limit at ANY moment, STOP, say so to the owner, and do the handover immediately. Session 7 overran the limit while building R9.
+00. ALWAYS state the current version number (BUILD, now 5.0) in every reply, and NEVER include the `assets/` folder in the zip unless the owner adds something new (see REQUESTS.md R12). Ship the zip early and after every milestone.
+0. TOKEN LIMIT (owner is very upset when this is broken): when you are near the limit at ANY moment, STOP, say so to the owner, and do the handover immediately. Session 7 overran the limit while building R9. WARN the owner BEFORE you reach it. You may not be able to see the usage meter: say so, work in small finished steps, and keep this handover current after each one.
 1. Read `REQUESTS.md` first. EVERY request the owner makes gets logged there (status + milestones for anything unfinished). Continue unfinished items before new work. Keep this rule in every future handover so it forms a chain.
 2. Work conservatively: small milestones, test each, update REQUESTS.md / MILESTONES.md / HANDOVER.md and ship the zip BEFORE the token budget runs out. Stop early rather than leave things half-written.
-3. Bump `BUILD` in `js/editor.js` on every shipped change (shown in the edit bar so the owner can see the new code is live).
+3. On every shipped change run `python3 scripts/bump-version.py X.Y`. It sets BUILD (edit bar) AND the `?v=` on every css/js link. Never bump by hand: without the new `?v=` the live site serves cached old scripts.
 4. Tell the owner plainly what was tested and what was NOT verified on the live Cloudflare site.
 
 # HANDOVER (read this first, then MILESTONES.md)
@@ -81,3 +81,12 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 ## Session 9 — R11 (build 4.8)
 - New: `data-yt-soon`, per-button `soon` flag (content-loader.js + cards.js), Buttons tab lists YouTube + all buttons, undo/redo (`histGo` in editor.js, `hGo` in project-editor.js), edit-mode chips, gentler frame, fixed-width bar, "View my CV".
 - Owner rule reminder: ship the .zip EARLY and after every milestone (present_files) — a log is worthless if the zip can't be sent. Stop at the token limit and hand over.
+
+## Session 10 — R13 (build 4.9)
+- "Live site still 4.6" cause: HTML had deployed (About showed 4.7+ wording) but scripts were cached (`_headers` had max-age=3600; lazy-loaded editor.js ignores hard refresh). Fixed with `?v=` URLs + `no-cache` for /js and /css.
+- Password reset: `functions/api/auth/{forgot,reset}.js`, "Forgot password?" in `js/admin.js`; table `resets` is auto-created. Logo: `js/logo.js` draws on `canvas.polyhedron-svg` (all 5 pages).
+- Tested on local wrangler + headless browser (mail server faked). NOT verified: live site, real Resend email.
+- Open idea (not requested): `assets/images/profile.jpg` in the repo is 20 MB — should be compressed to <200 KB.
+
+## R14 (build 5.0)
+- Owner said "matrix" was the wrong word: no letters. Logo is now a game-menu HUD emblem (ticks, arcs, crystal core) in `js/logo.js`. 4.9 was never deployed; ship 5.0.
