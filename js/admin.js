@@ -2,7 +2,7 @@
    Editor code (js/editor.js) is only downloaded after a successful login + clicking Edit mode. */
 (function () {
   'use strict';
-  var V = '5.0';
+  var V = '5.5';
   var state = { registered: true, loggedIn: false, email: null, needsCode: false };
 
   function api(path, method, body, raw) {
@@ -121,8 +121,11 @@
     });
   }
 
+  function setEditing(on) { try { if (on) sessionStorage.setItem('pf-editing', '1'); else sessionStorage.removeItem('pf-editing'); } catch (e) {} }
+  function wasEditing() { try { return sessionStorage.getItem('pf-editing') === '1'; } catch (e) { return false; } }
   function onHome() { return !!document.querySelector('.tab-bar'); }
   function toggleEdit() {
+    if (!/^\/changelog/.test(location.pathname)) setEditing(true);   // exit paths clear it again
     if (window.PortfolioProject) {
       if (window.PortfolioProjectEditor && document.body.classList.contains('is-editing-page')) { window.PortfolioProjectEditor.exit(); return; }
       loadScript('/js/editor.js').then(function () { return loadScript('/js/project-editor.js'); }).then(function () { window.PortfolioProjectEditor.enter(state, api); }); return;
@@ -149,15 +152,17 @@
     return editorP;
   }
   function enterIfRequested(force) {
-    if (state.loggedIn && (onHome() || window.PortfolioProject || !document.getElementById('project')) && (force || /[?&]edit=1/.test(location.search))) toggleEdit();
+    if (/^\/changelog/.test(location.pathname)) return;
+    if (state.loggedIn && (onHome() || window.PortfolioProject || !document.getElementById('project')) && (force || wasEditing() || /[?&]edit=1/.test(location.search))) toggleEdit();
   }
 
   function refresh() {
     return api('/api/auth/status').then(function (s) { state = s; syncNav(); }).catch(function () {});
   }
 
-  window.PortfolioAdmin = { api: api, logout: function () { return api('/api/auth/logout', 'POST').then(function () { location.href = location.pathname; }); }, loadEditor: loadEditor };
+  window.PortfolioAdmin = { api: api, setEditing: setEditing, logout: function () { setEditing(false); return api('/api/auth/logout', 'POST').then(function () { location.href = location.pathname; }); }, loadEditor: loadEditor };
 
+  window.addEventListener('pageshow', function (e) { if (e.persisted && wasEditing()) location.reload(); });   // browser Back button
   function init() { buildTab(); refresh().then(function () { enterIfRequested(false); }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

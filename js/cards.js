@@ -260,7 +260,8 @@
     }
 
     /* Handle Video / Media: Fully functional YouTube iframe embed (click to play, no autoplay) */
-    if (ytId && ytId !== '') {
+    const wantsImage = card.dataset.popupMedia === 'image';
+    if (ytId && !wantsImage) {
       if (mIframe) {
         mIframe.src = 'https://www.youtube-nocookie.com/embed/' + ytId + '?autoplay=0&rel=0&modestbranding=1';
         mIframe.style.display = 'block';
@@ -278,11 +279,13 @@
         mIframe.style.display = 'none';
       }
       if (mYtLink) {
-        mYtLink.style.display = 'none';
+        /* image mode keeps the "Watch on YouTube" button when a video is set */
+        mYtLink.href = ytId ? 'https://www.youtube.com/watch?v=' + ytId : '#';
+        mYtLink.style.display = ytId ? 'inline-flex' : 'none';
       }
       /* Fallback graphic image for projects without YouTube videos */
       if (mMediaImg) {
-        let thumbSrc = card.dataset.modalThumb;
+        let thumbSrc = (!isComingSoon && wantsImage && card.dataset.popupImage) || card.dataset.modalThumb;
         if (!thumbSrc) {
           const cardImg = card.querySelector('.card__thumb-img');
           if (cardImg) thumbSrc = cardImg.getAttribute('src');
@@ -338,7 +341,7 @@
     /* Handle external link button (Itch.io, Figma, Sketchfab, MuseScore, Thales, etc.) */
     /* If extUrl is just a redundant link to YouTube when ytId is already present, suppress duplicate button */
     if (mExtLink) {
-      const isRedundantYt = ytId && extUrl && (
+      const isRedundantYt = card.dataset.split !== '1' && ytId && extUrl && (
         extUrl.includes('youtube.com') ||
         extUrl.includes('youtu.be') ||
         (extLabel && extLabel.toLowerCase().includes('youtube'))
@@ -437,6 +440,21 @@
       var ySvg = mYtLink.querySelector('svg'); mYtLink.href = '#'; mYtLink.onclick = function (e) { e.preventDefault(); };
       mYtLink.style.display = 'inline-flex'; mYtLink.style.opacity = '0.45'; mYtLink.style.pointerEvents = 'none'; mYtLink.style.cursor = 'default';
       if (ySvg) mYtLink.innerHTML = ySvg.outerHTML + ' Video \u2014 Coming Soon';
+    }
+
+    /* Split mode: the red YouTube button comes only from the owner's button list, never from the video */
+    if (card.dataset.split === '1' && mYtLink && !isComingSoon) {
+      var yb = null; try { yb = JSON.parse(card.dataset.ytBtn || 'null'); } catch (e) {}
+      mYtLink.onclick = null; mYtLink.style.opacity = ''; mYtLink.style.pointerEvents = ''; mYtLink.style.cursor = ''; mYtLink.innerHTML = _origYtHTML;
+      if (!yb) mYtLink.style.display = 'none';
+      else {
+        var icon = mYtLink.querySelector('svg');
+        mYtLink.style.display = 'inline-flex';
+        mYtLink.innerHTML = icon ? icon.outerHTML : '';
+        mYtLink.appendChild(document.createTextNode(' ' + (yb.label || 'Watch on YouTube') + (yb.soon ? ' \u2014 Coming Soon' : '')));
+        mYtLink.href = yb.soon || !/^https?:\/\//i.test(yb.url) ? '#' : yb.url;
+        if (yb.soon) { mYtLink.style.opacity = '0.45'; mYtLink.style.pointerEvents = 'none'; mYtLink.onclick = function (e) { e.preventDefault(); }; }
+      }
     }
 
     /* Show modal */
@@ -564,7 +582,7 @@
       initCardClicks();
       initCardTilt();
       /* Deep link from "Read more" pages: /?open=<card id> opens that card's popup */
-      var want = new URLSearchParams(location.search).get('open');
+      var want = sessionStorage.getItem('pf-editing') ? null : new URLSearchParams(location.search).get('open');   // not while editing
       var target = want && Array.prototype.find.call(document.querySelectorAll('.card[data-card-id]'), function (c) { return c.dataset.cardId === want; });
       if (target) {
         var panel = target.closest('.tab-panel');

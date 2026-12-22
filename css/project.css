@@ -61,6 +61,8 @@
 .pp-media--right { flex-direction: row-reverse; }
 .pp-media .pp-fig { flex: 0 0 46%; margin: 0; }
 .pp-media .pp-fig img { width: 100%; height: auto; border-radius: 12px; display: block; }
+.pp-media .pp-video { flex: 0 0 52%; width: 52%; align-self: flex-start; }
+@media (max-width: 720px) { .pp-media .pp-video { flex: none; width: 100%; } }
 .pp-side-text { flex: 1; min-width: 0; }
 .pp-side-text .pp-text:first-child { margin-top: 0; }
 @media (max-width: 720px) { .pp-media, .pp-media--right { flex-direction: column; } .pp-media .pp-fig { flex: none; width: 100%; } }

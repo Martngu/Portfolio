@@ -82,3 +82,16 @@ The owner is upset that a session went over the token limit. RULE: the moment yo
 
 ## R14 — Logo: not letters; futuristic, game pause-menu feel that fits him — DONE (build 5.0), UNVERIFIED-LIVE
 - [ ] Owner to approve the look.
+
+## R15 — (5.0 session) — IN PROGRESS
+Owner's words matter here: do a few steps at a time; hand over before the usage cap; NEVER overwrite his text (suggest wording in chat only).
+- [x] M39 (5.1, tested) Stay in edit mode across pages (Read more -> back currently drops it).
+- [x] M40 (5.1, tested) Logo: hexagonal HUD glyph like his 3 reference images (segmented brackets, dotted lines), NOT blue (keep green), NOT a Sims-like crystal/diamond; 2D or faux-3D, glyph-like, keep it "alive". Also redo the collect-10-orbs animation (looks "AI-ish" and out of place).
+- [x] M41 (5.1, tested) Popup media: choose video / image / GIF, editable (YouTube ID currently only editable under Buttons tab; hardcoded ones must be editable). Explain "Watch on YouTube" vs embedded video.
+- [x] M42 (field already existed; label clarified) Card thumbnail: allow still image or GIF instead of the video preview (currently seems tied to button/card).
+- [x] M43 (built 5.2) Read more: YouTube / GIF block with text beside it (like image+text).
+- [x] M44 (built 5.3) Read more header facts (e.g. "3 months", "PC (Windows)"): own tab listing all, show/hide, rename labels, edit values, add new.
+- [ ] M45 Anything hardcoded/highlighted on the site but not shown in the editor must become editable.
+- [~] M46 (5.4: fixed wrong canonical domain, sitemap, robots, structured data, per-page titles; image compression still open) Code-only SEO (being found on Google) + lightweight loading. Note profile.jpg is 20 MB.
+
+## R16 — Popup video/picture and "Watch on YouTube" button must be separate, with "add same video as button" — DONE (5.5), UNVERIFIED-LIVE

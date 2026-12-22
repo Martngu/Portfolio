@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.0';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.5';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -106,7 +106,7 @@
     return { id: uniq('new-card', draft.cards.map(function (c) { return c.id; })), tab: tab, style: 'project', comingSoon: false,
       title: 'New card', desc: 'Short description.', tag: '', date: '', thumb: '', thumbAlt: '',
       modal: { title: '', tag: '', date: '', role: '', platform: '', team: '', duration: '', programs: '', overview: '', contributions: [] },
-      youtube: '', buttons: [], detail: { enabled: false, slug: '', blocks: [] } };
+      youtube: '', ytSplit: true, buttons: [], detail: { enabled: false, slug: '', blocks: [] } };
   }
   function addCard(tab) { var c = blank(tab); draft.cards.push(c); touch(); openCardEditor(c.id); }
   function dup(id) {
@@ -285,11 +285,60 @@
   function grid(parent) { var g = h('div', 'ed-grid'); parent.appendChild(g); return g; }
   function full(el) { el.classList.add('ed-full'); return el; }
 
+  // "Page facts": the small labels at the top of the Read more page
+  var FACTS = [['tag', 'Tag'], ['role', 'Role'], ['platform', 'Platform'], ['duration', 'Duration'], ['programs', 'Programs used'], ['date', 'Date']];
+  function drawFacts(g) {
+    var c = card(openId), m = c.modal || {};
+    var source = { tag: c.tag, role: m.role, platform: m.platform, duration: m.duration, programs: m.programs,
+      date: String(c.date || m.date || '').replace(/[\[\]]/g, '').replace(/^Date:\s*/i, '') };
+    var list = clone(c.facts || []);
+    FACTS.forEach(function (f) { if (!list.some(function (x) { return x.key === f[0]; })) list.push({ key: f[0] }); });
+    g.appendChild(full(h('p', 'admin-hint', 'These are the labels at the top of the Read more page. An empty value uses the card’s own info. Changes here affect only that page.')));
+    var preview = full(h('div', 'pp-meta')), rows = full(h('div', 'ed-buttons')); g.appendChild(preview); g.appendChild(rows);
+    function show() {
+      preview.textContent = '';
+      list.forEach(function (x) { var v = String(x.value || source[x.key] || '').trim(); if (v && !x.hide) preview.appendChild(h('span', 'pp-chip', x.label ? x.label + ': ' + v : v)); });
+    }
+    function save() { c.facts = clone(list); touch(); show(); }
+    function draw() {
+      rows.textContent = '';
+      list.forEach(function (x, i) {
+        var box = h('div', 'ed-btnbox'), known = FACTS.filter(function (f) { return f[0] === x.key; })[0];
+        box.appendChild(h('strong', '', known ? known[1] : 'Your own label'));
+        check(box, 'Show on the page', !x.hide, function (v) { x.hide = !v; save(); });
+        field(box, 'Label in front (optional)', x.label, function (v) { x.label = v; save(); });
+        field(box, known ? 'Wording on the page (empty = “' + (source[x.key] || 'nothing') + '”)' : 'Wording', x.value, function (v) { x.value = v; save(); });
+        var r = h('div', 'admin-row');
+        [['↑', -1], ['↓', 1]].forEach(function (d) { var b = h('button', 'admin-btn admin-btn--ghost ed-small', d[0]); b.type = 'button';
+          b.onclick = function () { var j = i + d[1]; if (j < 0 || j >= list.length) return; list.splice(j, 0, list.splice(i, 1)[0]); save(); draw(); }; r.appendChild(b); });
+        if (!known) { var rm = h('button', 'admin-btn admin-btn--danger ed-small', 'Remove'); rm.type = 'button'; rm.onclick = function () { list.splice(i, 1); save(); draw(); }; r.appendChild(rm); }
+        box.appendChild(r); rows.appendChild(box);
+      });
+      var add = h('button', 'admin-btn ed-small', '+ Add label'); add.type = 'button';
+      add.onclick = function () { list.push({ key: '' }); save(); draw(); }; rows.appendChild(add);
+    }
+    draw(); show();
+  }
+
+  // Older cards had one YouTube field driving both the video and the button: give them a real button of their own.
+  function splitYouTube(doc) {
+    (doc.cards || []).forEach(function (c) {
+      if (c.ytSplit) return;
+      c.buttons = c.buttons || [];
+      var isYt = function (b) { return b.type === 'youtube' || /youtu\.?be/i.test(b.url || ''); };
+      var own = c.buttons.filter(isYt)[0];
+      if (own) own.type = 'youtube';
+      else if (c.youtube) c.buttons.unshift({ type: 'youtube', label: 'Watch on YouTube', url: 'https://www.youtube.com/watch?v=' + c.youtube, soon: !!c.youtubeSoon });
+      c.ytSplit = true;
+    });
+    return doc;
+  }
+
   function openCardEditor(id, tabKey) {
     var c = card(id); if (!c) return; openId = id; selectCard(id);
     c.modal = c.modal || {}; c.buttons = c.buttons || []; c.detail = c.detail || { enabled: false, slug: '', blocks: [] };
     var d = makeDlg(true), cur = tabKey || 'card', m = c.modal; openId = id;   // makeDlg() resets openId, so set it after
-    var TABS = [['card', 'Card'], ['popup', 'Popup'], ['media', 'Buttons'], ['page', 'Read more']];
+    var TABS = [['card', 'Card'], ['popup', 'Popup'], ['media', 'Buttons'], ['page', 'Read more'], ['facts', 'Page facts']];
     var peers = draft.cards.filter(function (x) { return x.tab === c.tab; }), pi = peers.indexOf(c);
     function setTitle() { d.titleEl.textContent = '✎ ' + (c.title || 'Untitled card'); }
     setTitle();
@@ -318,7 +367,7 @@
         var tw = full(h('div', 'ed-thumbrow')); g.appendChild(tw);
         var im = h('img', 'ed-thumbprev'); im.alt = ''; if (c.thumb) im.src = c.thumb; tw.appendChild(im);
         var rt = h('div', 'ed-thumbfields'); tw.appendChild(rt);
-        urlWithUpload(rt, 'Thumbnail image (paste URL or upload)', c.thumb, 'image/*', function (v) { c.thumb = v; if (v) im.src = v; touch(); });
+        urlWithUpload(rt, 'Card picture: image or GIF (paste URL or upload)', c.thumb, 'image/*', function (v) { c.thumb = v; if (v) im.src = v; touch(); });
         field(rt, 'Thumbnail alt text', c.thumbAlt, function (v) { c.thumbAlt = v; touch(); });
         var dz = full(h('div', 'ed-danger')); g.appendChild(dz); dz.appendChild(h('strong', '', 'Danger zone'));
         dz.appendChild(h('p', 'admin-hint', 'Deleting moves this card to the Archive, where it is kept for 30 days and can be restored (Archive button in the bar).'));
@@ -330,8 +379,24 @@
           dz.appendChild(ti); dz.appendChild(go); ti.focus();
         };
       }
+      if (cur === 'facts') drawFacts(g);
       if (cur === 'popup') {
         d.body.insertBefore(h('p', 'admin-hint', 'Highlighting: words listed in “Programs used” glow automatically. To highlight any other words, select them and press ✨ Highlight (or wrap them like **this**).'), g);
+        var yb = full(h('div', 'ed-btnbox')); g.appendChild(yb); yb.appendChild(h('strong', '', 'Top of the popup: video or picture'));
+        select(yb, 'Show', c.media || 'video', [['video', 'YouTube video (picture if no video)'], ['image', 'Picture or GIF']], function (v) { c.media = v; touch(); });
+        var vf = field(yb, 'Video: YouTube link or ID (empty = no video, the picture shows)', c.youtube, function (v) { c.youtube = ytId(v); touch(); ybState(); });
+        check(yb, 'Video coming soon (hide the video for now)', c.youtubeSoon, function (v) { c.youtubeSoon = v; touch(); });
+        var add = h('button', 'admin-btn ed-small', ''); add.type = 'button'; yb.appendChild(add);
+        var watch = function () { return 'https://www.youtube.com/watch?v=' + c.youtube; };
+        var ybState = function () {
+          var has = c.youtube && c.buttons.some(function (b) { return b.type === 'youtube' && ytId(b.url || '') === c.youtube; });
+          add.disabled = !c.youtube || has;
+          add.textContent = has ? '✓ A button for this video exists (edit it under Buttons)' : '+ Add this same video as a “Watch on YouTube” button';
+        };
+        add.onclick = function () { c.buttons.unshift({ type: 'youtube', label: 'Watch on YouTube', url: watch() }); touch(); ybState(); };
+        ybState();
+        yb.appendChild(h('p', 'admin-hint', 'The button is separate: change or remove it under Buttons without affecting the video.'));
+        urlWithUpload(yb, 'Popup picture or GIF (empty = card thumbnail)', c.popupImage, 'image/*', function (v) { c.popupImage = v; touch(); });
         [['title', 'Popup title'], ['tag', 'Popup tag'], ['date', 'Date'], ['role', 'Role'], ['platform', 'Platform'], ['team', 'Team size'], ['duration', 'Duration'], ['programs', 'Programs used']]
           .forEach(function (f) { field(g, f[1], m[f[0]], function (v) { m[f[0]] = v; touch(); }); });
         var ovf = field(g, 'Overview', m.overview, function (v) { m.overview = v; touch(); }, { multiline: true, rows: 6 }); hlBar(ovf); full(ovf.parentNode);
@@ -342,9 +407,7 @@
       }
       if (cur === 'media') {
         d.body.insertBefore(h('p', 'admin-hint', 'Everything at the bottom of the popup is managed here, in the same order visitors see it. The popup on the left updates live.'), g);
-        var yb = full(h('div', 'ed-btnbox')); g.appendChild(yb); yb.appendChild(h('strong', '', '▶ YouTube video (plays inside the popup)'));
-        field(yb, 'YouTube link or ID', c.youtube, function (v) { c.youtube = ytId(v); touch(); });
-        check(yb, 'Coming soon — show a “Video — Coming Soon” placeholder instead', c.youtubeSoon, function (v) { c.youtubeSoon = v; touch(); });
+        g.appendChild(full(h('p', 'admin-hint', 'These are the buttons only. The video or picture at the top of the popup is set in the Popup tab.')));
         var list = full(h('div', 'ed-buttons')); g.appendChild(list);
         var drawButtons = function () {
           list.textContent = '';
@@ -480,7 +543,7 @@
   }
   function exit() {
     if (dirty && !confirm('You have unsaved changes. Leave edit mode anyway?')) return;
-    dirty = false; location.href = location.pathname;
+    dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname;
   }
   function guard(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } }
   function blockClicks(e) {   // in edit mode: click = select, double-click / Enter = open the editor (never the visitor popup)
@@ -506,12 +569,12 @@
         : fetch('/seed/content.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('seed/content.json missing (' + r.status + ')'); return r.json(); });
       src.then(function (c) {
         if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards) || !c.cards.length) throw new Error('no cards found in the starting content');
-        draft = clone(c); saved = clone(c); histInit(); document.addEventListener('keydown', undoKey); contentVer = PF.version != null ? PF.version : null;
+        draft = splitYouTube(clone(c)); saved = clone(draft); histInit(); document.addEventListener('keydown', undoKey); contentVer = PF.version != null ? PF.version : null;
         document.body.classList.add('is-editing'); frame(); buildBar(); syncBar(); rerender(); if (window.PortfolioPageEdit) window.PortfolioPageEdit.attach(draft, touch);
         window.addEventListener('beforeunload', guard);
         document.addEventListener('click', blockClicks, true); document.addEventListener('dblclick', blockClicks, true); document.addEventListener('keydown', blockClicks, true);
         if (!PF.content) toast('First save will copy your current site into the database.');
-        var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, 'page');
+        var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, new URLSearchParams(location.search).get('tab') || 'page');
       }).catch(function (e) { toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
     exit: exit, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }

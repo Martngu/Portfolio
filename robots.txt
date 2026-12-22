@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /api/
+Disallow: /changelog
+
+Sitemap: https://portfolio.maevede.cc/sitemap.xml

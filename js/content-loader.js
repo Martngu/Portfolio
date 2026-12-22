@@ -22,8 +22,14 @@
     set('modal-role', m.role); set('modal-platform', m.platform); set('modal-overview', m.overview || c.desc);
     set('modal-contributions', (m.contributions || []).join('|'));
     set('modal-thumb', c.thumb); set('modal-team', m.team); set('modal-duration', m.duration); set('modal-programs', m.programs);
+    set('popup-media', c.media); set('popup-image', c.popupImage);
     set('youtube', c.youtubeSoon ? '' : c.youtube); set('yt-soon', c.youtubeSoon ? '1' : '');
-    var all = c.buttons || [], first = all.filter(function (b) { return b.url && !b.soon; })[0];
+    var all = (c.buttons || []).slice(), ytBtn = null;
+    if (c.ytSplit) {   // video and "Watch on YouTube" are separate: the first YouTube button takes the red button slot
+      all.some(function (b, i) { if (b.type === 'youtube' && (b.url || b.soon)) { ytBtn = b; all.splice(i, 1); return true; } return false; });
+    }
+    set('split', c.ytSplit ? '1' : ''); set('yt-btn', ytBtn ? JSON.stringify(ytBtn) : '');
+    var first = all.filter(function (b) { return b.url && !b.soon; })[0];
     set('ext-link', first ? first.url : ''); set('ext-label', first ? first.label : '');
     var list = all.filter(function (b) { return b.url || b.soon; }); if (first) list = [first].concat(list.filter(function (b) { return b !== first; }));
     set('buttons', JSON.stringify(list));

@@ -1,5 +1,5 @@
 # >>> STANDING RULES FROM THE OWNER (read first, every session) <<<
-00. ALWAYS state the current version number (BUILD, now 5.0) in every reply, and NEVER include the `assets/` folder in the zip unless the owner adds something new (see REQUESTS.md R12). Ship the zip early and after every milestone.
+00. ALWAYS state the current version number (BUILD, now 5.5) in every reply, and NEVER include the `assets/` folder in the zip unless the owner adds something new (see REQUESTS.md R12). Ship the zip early and after every milestone.
 0. TOKEN LIMIT (owner is very upset when this is broken): when you are near the limit at ANY moment, STOP, say so to the owner, and do the handover immediately. Session 7 overran the limit while building R9. WARN the owner BEFORE you reach it. You may not be able to see the usage meter: say so, work in small finished steps, and keep this handover current after each one.
 1. Read `REQUESTS.md` first. EVERY request the owner makes gets logged there (status + milestones for anything unfinished). Continue unfinished items before new work. Keep this rule in every future handover so it forms a chain.
 2. Work conservatively: small milestones, test each, update REQUESTS.md / MILESTONES.md / HANDOVER.md and ship the zip BEFORE the token budget runs out. Stop early rather than leave things half-written.
@@ -90,3 +90,16 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 
 ## R14 (build 5.0)
 - Owner said "matrix" was the wrong word: no letters. Logo is now a game-menu HUD emblem (ticks, arcs, crystal core) in `js/logo.js`. 4.9 was never deployed; ship 5.0.
+
+## R15 (build 5.1) — zip shipped early at owner's request
+- Built: M39 edit mode persists (sessionStorage `pf-editing`), M40 hex glyph logo + unlock animation, M41 popup video OR picture/GIF (`card.media`, `card.popupImage`; Popup tab). M42: card picture field already accepts GIF (Card tab), label clarified.
+- Syntax-checked. Browser test of 5.1 NOT finished when shipped (see REQUESTS.md).
+- TODO next: M43 (Read more YouTube/GIF + text), M44 (header facts tab: show/hide, rename, add), M45 (hardcoded things editable), M46 (SEO + lightweight). Do a few per session. Never overwrite owner's text.
+
+## Sessions R15 continued (build 5.4) — tested on local wrangler + headless browser, NOT on the live site
+- M43 video blocks take `layout`/`text`. M44 `card.facts=[{key,label,value,hide}]` ("Page facts" tab). M46 canonical domain fixed (was mnportfolio), robots.txt, functions/sitemap.xml.js, per-page title/canonical in functions/p/[slug].js, Person JSON-LD.
+- OPEN: M45 (ask owner for examples of hardcoded items he can't edit), profile.jpg 20 MB compression (ask first), owner to submit sitemap in Google Search Console.
+
+## R16 (build 5.5) — popup video and YouTube button are now separate
+- `card.ytSplit`: editor migrates old cards on load (`splitYouTube` in editor.js, saved on next Save). Video = `card.youtube` (Popup tab); button = entry in `card.buttons` (Buttons tab). Unmigrated data still behaves the old way for visitors.
+- Tested locally (6 checks pass). Owner's profile.jpg is now ~1 MB (done). Open: M45 (no known items; ask only if he reports one).

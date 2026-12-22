@@ -10,7 +10,7 @@ export async function onRequestGet({ request, env }) {
     content.cards = content.cards.filter((c) => !c.hidden)
       .map((c) => (c.detail && c.detail.underConstruction ? { ...c, detail: { ...c.detail, blocks: [] } } : c))
       // "Coming soon" = really hidden: visitors never receive the real image, video or link URLs (so "open image in new tab" shows nothing)
-      .map((c) => (c.comingSoon ? { ...c, thumb: '/assets/images/coming-soon.svg', youtube: '', buttons: (c.buttons || []).map((b) => ({ ...b, url: '' })) } : c));
+      .map((c) => (c.comingSoon ? { ...c, thumb: '/assets/images/coming-soon.svg', youtube: '', popupImage: '', buttons: (c.buttons || []).map((b) => ({ ...b, url: '' })) } : c));
   }
   if (owner) version = await currentVersion(env);
   return json({ content, updatedAt: row ? row.updated_at : null, version }, 200, { 'cache-control': 'private, no-store' });

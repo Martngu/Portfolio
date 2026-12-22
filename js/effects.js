@@ -165,6 +165,8 @@
         if (rewardBtn) {
           rewardBtn.classList.remove('hidden');
           rewardBtn.classList.add('show');
+          targetEl.classList.add('is-unlocked');
+          document.dispatchEvent(new CustomEvent('orbs-complete'));
         }
       }
     }

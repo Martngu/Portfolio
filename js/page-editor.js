@@ -71,7 +71,7 @@
       ctx.items.forEach(function (it) { if (it.kind !== 'text') return; if (on) it.el.removeAttribute('contenteditable'); else { it.el.setAttribute('contenteditable', 'plaintext-only'); if (it.el.contentEditable !== 'plaintext-only') it.el.setAttribute('contenteditable', 'true'); } });
     },
     enterPage: function (state, apiFn) {     // About / Contact (pages without cards)
-      if (document.body.classList.contains('is-editing-page')) { leave(location.pathname); return; }
+      if (document.body.classList.contains('is-editing-page')) { window.PortfolioAdmin.setEditing(false); leave(location.pathname); return; }
       ED = window.PortfolioEditor; api = apiFn; ED.setApi(apiFn);
       fetch('/api/content', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (d) {
         ED.setVer(d.version != null ? d.version : null);
@@ -85,7 +85,7 @@
           PE.pause(true); document.body.classList.add('ed-previewing');
           pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); PE.pause(false); }, save);
         }, '');
-        btn('History', function () { window.open('/changelog', '_blank'); }); btn('Exit', function () { leave(location.pathname); });
+        btn('History', function () { window.open('/changelog', '_blank'); }); btn('Exit', function () { if (dirty && !confirm('You have unsaved changes. Leave edit mode?')) return; dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname; });
         document.body.appendChild(bar); window.addEventListener('beforeunload', guard);
         attach(draft, function () { dirty = true; sync(); }); sync();
         ED.toast('Click any text to edit it. Click an image or button to change it.');

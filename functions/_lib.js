@@ -102,7 +102,7 @@ export const ensureLog = (env) => env.DB.prepare(
 ).run();
 
 const GROUPS = [['title', 'title'], ['desc', 'description'], ['tag', 'tag'], ['date', 'date'], ['thumb', 'thumbnail'], ['thumbAlt', 'thumbnail'],
-  ['comingSoon', 'coming-soon flag'], ['style', 'style'], ['tab', 'tab'], ['modal', 'popup details'], ['youtube', 'video'], ['buttons', 'buttons'], ['detail', 'read-more page'], ['hidden', 'visibility']];
+  ['comingSoon', 'coming-soon flag'], ['style', 'style'], ['tab', 'tab'], ['modal', 'popup details'], ['youtube', 'video'], ['buttons', 'buttons'], ['detail', 'read-more page'], ['hidden', 'visibility'], ['facts', 'page facts'], ['media', 'popup media'], ['popupImage', 'popup media']];
 export function summarize(oldC, newC) {
   if (!oldC) return 'First save — site copied into the database';
   const out = [], q = (s) => '“' + String(s || 'Untitled') + '”';

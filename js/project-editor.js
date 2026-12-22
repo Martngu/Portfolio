@@ -4,7 +4,7 @@
   'use strict';
   var P = window.PortfolioProject, ED = window.PortfolioEditor, h = P.h, api, draft, saved, card, dirty = false, bar, barSave, root;
   var TYPES = [['heading', 'Heading'], ['text', 'Text'], ['image', 'Image'], ['gallery', 'Gallery'], ['video', 'YouTube'], ['button', 'Button'], ['list', 'List'], ['quote', 'Quote'], ['divider', 'Divider']];
-  TYPES.splice(2, 0, ['imagetext', 'Image + text']);
+  TYPES.splice(2, 0, ['imagetext', 'Image / GIF + text'], ['videotext', 'YouTube + text']);
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function toast(m, bad) { ED.toast(m, bad); }
   var hist = [], hi = 0, hT = null;
@@ -34,6 +34,19 @@
   }
   function blocks() { card.detail.blocks = card.detail.blocks || []; return card.detail.blocks; }
 
+  // layout buttons + side text for image and video blocks; returns where the media controls go
+  function sideLayout(b, wrap, redraw, noun) {
+    var lr = h('div', 'pe-row'); lr.appendChild(h('span', 'pe-type', 'Layout:'));
+    [['below', noun + ' only'], ['left', noun + ' left · text right'], ['right', 'Text left · ' + noun.toLowerCase() + ' right']].forEach(function (o) {
+      var x = h('button', 'admin-btn ed-small ' + ((b.layout || 'below') === o[0] ? '' : 'admin-btn--ghost'), o[1]); x.type = 'button';
+      x.onclick = function () { b.layout = o[0]; touch(); redraw(); }; lr.appendChild(x);
+    }); wrap.appendChild(lr);
+    if (b.layout !== 'left' && b.layout !== 'right') return wrap;
+    var sp = h('div', 'pe-split pe-split--' + b.layout), li = h('div', 'pe-split__img'), tx = h('div', 'pe-split__text');
+    sp.appendChild(li); sp.appendChild(tx); wrap.appendChild(sp);
+    ED.hlBar(area(tx, 'pe-in pe-text', b.text, 'Type the text that sits next to it… (blank line = new paragraph)', function (v) { b.text = v; }));
+    return li;
+  }
   function editBlock(b, wrap, redraw) {
     if (b.type === 'heading') {
       var row = h('div', 'pe-row'); input(row, 'pe-in pe-heading' + (b.level === 3 ? ' pe-h3' : ''), b.text, 'Heading…', function (v) { b.text = v; });
@@ -44,17 +57,7 @@
     if (b.type === 'quote') { ED.hlBar(area(wrap, 'pe-in pe-quote', b.text, 'Quote…', function (v) { b.text = v; })); input(wrap, 'pe-in pe-small', b.cite, 'Who said it (optional)', function (v) { b.cite = v; }); }
     if (b.type === 'list') ED.hlBar(area(wrap, 'pe-in pe-text', (b.items || []).join('\n'), 'One bullet per line…', function (v) { b.items = v.split('\n').filter(function (x) { return x.trim(); }); }));
     if (b.type === 'image') {
-      var lr = h('div', 'pe-row'); lr.appendChild(h('span', 'pe-type', 'Layout:'));
-      [['below', 'Image only'], ['left', 'Image left · text right'], ['right', 'Text left · image right']].forEach(function (o) {
-        var x = h('button', 'admin-btn ed-small ' + ((b.layout || 'below') === o[0] ? '' : 'admin-btn--ghost'), o[1]); x.type = 'button';
-        x.onclick = function () { b.layout = o[0]; touch(); redraw(); }; lr.appendChild(x);
-      }); wrap.appendChild(lr);
-      var holder = wrap;
-      if (b.layout === 'left' || b.layout === 'right') {      // WYSIWYG: image and its text side by side, exactly like visitors see it
-        var sp = h('div', 'pe-split pe-split--' + b.layout), li = h('div', 'pe-split__img'), tx = h('div', 'pe-split__text');
-        sp.appendChild(li); sp.appendChild(tx); wrap.appendChild(sp); holder = li;
-        ED.hlBar(area(tx, 'pe-in pe-text', b.text, 'Type the text that sits next to the image… (blank line = new paragraph)', function (v) { b.text = v; }));
-      }
+      var holder = sideLayout(b, wrap, redraw, 'Image');
       var im = h('img', 'pe-img'); if (b.src) im.src = b.src; holder.appendChild(im);
       var r = h('div', 'pe-row');
       btn(r, b.src ? 'Replace image' : 'Upload image', function () { ED.upload('image/*', function (u) { b.src = u; touch(); redraw(); }); }, '');
@@ -73,9 +76,9 @@
       wrap.appendChild(gr);
     }
     if (b.type === 'video') {
-      input(wrap, 'pe-in', b.url, 'Paste a YouTube link…', function (v) { b.url = v; });
-      var id = P.ytId(b.url); if (id) { var pv = h('div', 'pp-video'), f = h('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; f.title = 'Video'; pv.appendChild(f); wrap.appendChild(pv); }
-      wrap.firstChild.onchange = redraw;
+      var vh = sideLayout(b, wrap, redraw, 'Video');
+      var vi = input(vh, 'pe-in', b.url, 'Paste a YouTube link…', function (v) { b.url = v; }); vi.onchange = redraw;
+      var id = P.ytId(b.url); if (id) { var pv = h('div', 'pp-video'), f = h('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; f.title = 'Video'; pv.appendChild(f); vh.appendChild(pv); }
     }
     if (b.type === 'button') {
       var br = h('div', 'pe-row'); input(br, 'pe-in pe-small', b.label, 'Button text', function (v) { b.label = v; }); input(br, 'pe-in pe-small', b.url, 'Link URL', function (v) { b.url = v; }); wrap.appendChild(br);
@@ -93,7 +96,7 @@
       box.textContent = ''; box.classList.add('open');
       TYPES.forEach(function (t) {
         var c = h('button', 'pe-chip', t[1]); c.type = 'button';
-        c.onclick = function () { var nb = { type: t[0] }; if (t[0] === 'imagetext') nb = { type: 'image', layout: 'left', text: '' }; if (t[0] === 'gallery') nb.images = []; if (t[0] === 'list') nb.items = []; blocks().splice(at, 0, nb); touch(); redraw(); };
+        c.onclick = function () { var nb = { type: t[0] }; if (t[0] === 'imagetext') nb = { type: 'image', layout: 'left', text: '' }; if (t[0] === 'videotext') nb = { type: 'video', layout: 'left', text: '' }; if (t[0] === 'gallery') nb.images = []; if (t[0] === 'list') nb.items = []; blocks().splice(at, 0, nb); touch(); redraw(); };
         box.appendChild(c);
       });
       var x = h('button', 'pe-chip pe-chip--x', 'Cancel'); x.type = 'button'; x.onclick = redraw; box.appendChild(x);
@@ -111,7 +114,7 @@
     body.appendChild(adder(0, redraw));
     blocks().forEach(function (b, i) {
       var wrap = h('section', 'pe-block'), tb = h('div', 'pe-tb');
-      tb.appendChild(h('span', 'pe-type', b.type === 'image' && (b.layout === 'left' || b.layout === 'right') ? 'Image + text' : (TYPES.filter(function (t) { return t[0] === b.type; })[0] || [0, b.type])[1]));
+      tb.appendChild(h('span', 'pe-type', (b.layout === 'left' || b.layout === 'right') ? (b.type === 'video' ? 'Video + text' : 'Image + text') : (TYPES.filter(function (t) { return t[0] === b.type; })[0] || [0, b.type])[1]));
       [['↑', 'Move up', -1], ['↓', 'Move down', 1]].forEach(function (d) {
         var x = h('button', 'ed-tool', d[0]); x.type = 'button'; x.title = d[1];
         x.onclick = function () { var j = i + d[2]; if (j < 0 || j >= blocks().length) return; blocks().splice(j, 0, blocks().splice(i, 1)[0]); touch(); redraw(); }; tb.appendChild(x);
@@ -142,6 +145,7 @@
         barSave = btn(bar, 'Save changes', save, 'ed-save');
         btn(bar, 'Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; draft = clone(saved); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; hInit(); dirty = false; sync(); draw(); });
         var ucb = btn(bar, '', function () { card.detail.underConstruction = !card.detail.underConstruction; touch(); ucs(); draw(); }); function ucs() { ucb.textContent = card.detail.underConstruction ? '🚧 Under construction: ON' : '🚧 Under construction: off'; } ucs();
+        btn(bar, 'Edit page facts', function () { go('/?edit=1&tab=facts&card=' + encodeURIComponent(card.id)); });
         btn(bar, 'Edit card details', function () { go('/?edit=1&card=' + encodeURIComponent(card.id)); });
         btn(bar, '↶ Undo', function () { hGo(-1); }); btn(bar, '↷ Redo', function () { hGo(1); });
         var pvb; btn(bar, '👁 Preview as visitor', function () {
@@ -149,11 +153,15 @@
           pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); P.editing = true; draw(); }, save);
         }, '');
         btn(bar, 'History', function () { window.open('/changelog', '_blank'); });
-        btn(bar, 'Exit', function () { go(location.pathname); });
+        btn(bar, 'Exit', leaveEdit);
         document.body.appendChild(bar); window.addEventListener('beforeunload', guard); sync(); draw();
       });
     },
-    exit: function () { go(location.pathname); }
+    exit: leaveEdit
   };
+  function leaveEdit() {
+    if (dirty && !confirm('You have unsaved changes. Leave edit mode?')) return;
+    dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname;
+  }
   function go(url) { if (dirty && !confirm('You have unsaved changes. Leave anyway?')) return; dirty = false; location.href = url; }
 })();

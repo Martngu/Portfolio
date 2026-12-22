@@ -11,6 +11,13 @@
       if (m) el.appendChild(h('span', 'pp-hl', m[1])); else if (seg) el.appendChild(document.createTextNode(seg));
     }); return el;
   }
+  function beside(node, b) {           // media with text next to it (layout left = media left)
+    if (b.layout !== 'left' && b.layout !== 'right') return node;
+    var w = h('div', 'pp-media pp-media--' + b.layout); w.appendChild(node);
+    var t = h('div', 'pp-side-text');
+    String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) t.appendChild(rich(h('p', 'pp-text'), p.trim())); });
+    w.appendChild(t); return w;
+  }
   var BLOCKS = {
     heading: function (b) { return h(b.level === 3 ? 'h3' : 'h2', 'pp-h', b.text); },
     text: function (b) { var w = h('div', 'pp-text'); String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) w.appendChild(rich(h('p', ''), p.trim())); }); return w; },
@@ -19,13 +26,7 @@
       var f = h('figure', 'pp-fig'), s = safeUrl(b.src); if (!s) return null;
       var i = h('img'); i.src = s; i.alt = b.alt || ''; i.loading = 'lazy'; f.appendChild(i);
       if (b.caption) f.appendChild(h('figcaption', '', b.caption));
-      if (b.layout === 'left' || b.layout === 'right') {            // image with text beside it
-        var w = h('div', 'pp-media pp-media--' + b.layout); w.appendChild(f);
-        var t = h('div', 'pp-side-text');
-        String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) t.appendChild(rich(h('p', 'pp-text'), p.trim())); });
-        w.appendChild(t); return w;
-      }
-      return f;
+      return beside(f, b);
     },
     gallery: function (b) {
       var g = h('div', 'pp-gallery'); (b.images || []).forEach(function (src) { var s = safeUrl(src); if (!s) return;
@@ -35,7 +36,7 @@
     video: function (b) {
       var id = ytId(b.url); if (!id) return null; var w = h('div', 'pp-video'); var f = h('iframe');
       f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; f.title = b.caption || 'Video'; f.allowFullscreen = true; f.loading = 'lazy';
-      f.setAttribute('allow', 'accelerometer; encrypted-media; picture-in-picture'); w.appendChild(f); return w;
+      f.setAttribute('allow', 'accelerometer; encrypted-media; picture-in-picture'); w.appendChild(f); return beside(w, b);
     },
     button: function (b) {
       var u = safeUrl(b.url); if (!u) return null; var a = h('a', 'pp-btn', b.label || 'Open'); a.href = u;
@@ -65,8 +66,12 @@
     head.appendChild(h('h1', '', 'About ' + label));
     if (c.desc) head.appendChild(h('p', 'pp-lead', c.desc));
     var meta = h('div', 'pp-meta'); var m = c.modal || {};
-    [c.tag, m.role, m.platform, m.duration, m.programs, String(c.date || m.date || '').replace(/[\[\]]/g, '').replace(/^Date:\s*/i, '')]
-      .forEach(function (t) { if (t && String(t).trim()) meta.appendChild(h('span', 'pp-chip', String(t).trim())); });
+    var source = { tag: c.tag, role: m.role, platform: m.platform, duration: m.duration, programs: m.programs,
+      date: String(c.date || m.date || '').replace(/[\[\]]/g, '').replace(/^Date:\s*/i, '') };
+    (c.facts || Object.keys(source).map(function (k) { return { key: k }; })).forEach(function (x) {
+      var v = String(x.value || source[x.key] || '').trim();
+      if (v && !x.hide) meta.appendChild(h('span', 'pp-chip', x.label ? x.label + ': ' + v : v));
+    });
     if (meta.children.length) head.appendChild(meta);
     root.appendChild(head);
     if (c.detail && c.detail.underConstruction && !P.editing) {      // placeholder: the real blocks are kept but not shown

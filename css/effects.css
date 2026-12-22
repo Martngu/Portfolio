@@ -211,16 +211,16 @@
 
 .target-shape-container {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 48px;
+  height: 48px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .polyhedron-svg {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex: none;
   opacity: 0.85;
   filter: drop-shadow(0 0 3px rgba(127, 255, 0, 0.25));
@@ -309,16 +309,32 @@
   display: none;
 }
 
-@keyframes reward-pop {
-  0%   { opacity: 0; transform: scale(0.5) translateY(6px); }
-  70%  { transform: scale(1.1) translateY(-2px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
+/* Unlock: hex shockwaves from the emblem, then a HUD tag wipes in beside it */
+@keyframes reward-wipe {
+  0%   { clip-path: inset(0 100% 0 0); }
+  100% { clip-path: inset(0 0 0 0); }
 }
+@keyframes hex-wave {
+  0%   { opacity: .9; transform: scale(.6); }
+  100% { opacity: 0;  transform: scale(3.4); }
+}
+.navbar__center-target.is-unlocked .target-shape-container::before,
+.navbar__center-target.is-unlocked .target-shape-container::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,4 90,27 90,73 50,96 10,73 10,27' fill='none' stroke='%237fff00' stroke-width='2'/%3E%3C/svg%3E") center / contain no-repeat;
+  animation: hex-wave 1.2s cubic-bezier(.2,.7,.3,1) 2;
+}
+.navbar__center-target.is-unlocked .target-shape-container::after { animation-delay: .35s; }
 
 .secret-reward-btn.show {
-  display: inline-flex;
-  animation: reward-pop 0.5s ease-out forwards;
+  position: absolute; left: calc(100% + 12px); top: 50%; margin-top: -15px;
+  border-radius: 0; border: 0; box-shadow: none;
+  background: linear-gradient(var(--color-accent), var(--color-accent)) left / 3px 100% no-repeat, rgba(127, 255, 0, .12);
+  color: var(--color-accent);
+  clip-path: inset(0 0 0 0);
+  animation: reward-wipe .55s .45s cubic-bezier(.7,0,.2,1) backwards;
 }
+.secret-reward-btn.show:hover { box-shadow: none; background-color: rgba(127, 255, 0, .24); }
 
 /* Hide easter egg on mobile (orbs are mouse-driven) */
 @media (max-width: 768px) {
