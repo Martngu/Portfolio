@@ -22,10 +22,11 @@
     set('modal-role', m.role); set('modal-platform', m.platform); set('modal-overview', m.overview || c.desc);
     set('modal-contributions', (m.contributions || []).join('|'));
     set('modal-thumb', c.thumb); set('modal-team', m.team); set('modal-duration', m.duration); set('modal-programs', m.programs);
-    set('youtube', c.youtube);
-    var first = (c.buttons || []).filter(function (b) { return b.url; })[0];
+    set('youtube', c.youtubeSoon ? '' : c.youtube); set('yt-soon', c.youtubeSoon ? '1' : '');
+    var all = c.buttons || [], first = all.filter(function (b) { return b.url && !b.soon; })[0];
     set('ext-link', first ? first.url : ''); set('ext-label', first ? first.label : '');
-    set('buttons', JSON.stringify(c.buttons || []));
+    var list = all.filter(function (b) { return b.url || b.soon; }); if (first) list = [first].concat(list.filter(function (b) { return b !== first; }));
+    set('buttons', JSON.stringify(list));
     set('detail', c.detail && c.detail.enabled ? slugOf(c) : '');
     set('card-title', c.title);
     a.setAttribute('aria-label', (c.title || 'Card') + (c.comingSoon ? ' — Coming Soon' : ' - click to expand'));

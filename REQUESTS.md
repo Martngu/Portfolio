@@ -55,3 +55,15 @@ All tested headlessly (mocked API) in session 8:
 
 ## R10 — Standing rule: stop at the token limit — DONE (recorded)
 The owner is upset that a session went over the token limit. RULE: the moment you are near the limit — at ANY point, even mid-task — STOP, tell the owner plainly you are near the limit, and write/update the handover (REQUESTS.md, MILESTONES.md, HANDOVER.md) and ship the zip. Do not start another big patch when budget is low. Prefer many small, tested steps over one giant script. Keep this rule in every future handover.
+
+## R11 — Gentler edit-mode indicator; "under construction" reminder in edit mode; static (non-jumping) bar; Undo/Redo (Ctrl+Z / Ctrl+Y); Read more button visible in popup (even on Coming-soon cards); real hiding for "Coming soon" blur (right-click → open image bypasses blur); Buttons tab shows ALL existing buttons incl. YouTube + per-button "Coming soon" toggle; explain/show auto-highlighted words; professional CV wording ("View my CV") — IN PROGRESS
+- [x] M26 DONE (4.7): gentle top line + small label instead of a thick border.
+- [x] M27 DONE (4.8; chips tested, Read-more-page banner syntax-checked only): Reminders: chips on cards in edit mode (📄 Read more / 🚧 Under construction); banner on the Read more page editor when Under construction is ON.
+- [x] M28 DONE (4.7): fixed-width status/version/save so the bar no longer shifts.
+- [x] M29 DONE (4.8; home tested headless; Read more editor code written but only syntax-checked): Undo / Redo: bar buttons + Ctrl+Z / Ctrl+Y (home + Read more editor; About/Contact use browser undo for text only).
+- [x] M30 DONE (4.7, cards.js; headless test pending): Read more button also in popup of Coming-soon cards.
+- [x] M31 DONE (4.7, content.js + assets/images/coming-soon.svg; real-server test pending). NOTE: the old image file stays on the server — a visitor who already knows its URL could still open it; for real secrecy upload a different image. Blur = real: visitors receive a placeholder instead of the real thumbnail/video/URLs of Coming-soon cards (server-side), so "open image in new tab" no longer reveals it.
+- [x] M32 DONE (4.8, headless-tested): Buttons tab redesign: list every popup button (YouTube video + custom buttons), each with Coming-soon toggle; popup shows disabled "… — Coming Soon" placeholder.
+- [x] M33 DONE (4.8): Highlight explanation: show which words auto-glow (from "Programs used") + what happens when retyped.
+- [x] M34 DONE (4.7): About page button says "View my CV".
+- R11 caveats: M31 (visitors get a placeholder instead of real thumbnail/video/URLs of Coming-soon cards) is code-only on the server (`functions/api/content.js`) — verify on the live site in a private window. About/Contact have no draft-level undo (only the browser's own undo while typing). The 'View Project' vs 'Thales Group' label mismatch the owner noticed in a screenshot was not reproduced — if it persists, check `data-ext-label` in `js/content-loader.js` buildCard and `extLabel` in `js/cards.js`.

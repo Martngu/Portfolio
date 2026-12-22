@@ -7,7 +7,19 @@
   TYPES.splice(2, 0, ['imagetext', 'Image + text']);
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function toast(m, bad) { ED.toast(m, bad); }
-  function touch() { dirty = true; sync(); }
+  var hist = [], hi = 0, hT = null;
+  function hInit() { hist = [JSON.stringify(draft)]; hi = 0; }
+  function hFlush() { if (hT) { clearTimeout(hT); hT = null; } var j = JSON.stringify(draft); if (j === hist[hi]) return; hist = hist.slice(0, hi + 1); hist.push(j); if (hist.length > 80) hist.shift(); hi = hist.length - 1; }
+  function hGo(d) {
+    hFlush(); var n = hi + d; if (n < 0 || n >= hist.length) return toast(d < 0 ? 'Nothing to undo' : 'Nothing to redo');
+    hi = n; draft = JSON.parse(hist[hi]); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; dirty = hist[hi] !== JSON.stringify(saved); draw(); sync(); toast(d < 0 ? '↶ Undone (Ctrl+Y to redo)' : '↷ Redone');
+  }
+  function hKey(e) {
+    if (!(e.ctrlKey || e.metaKey) || document.body.classList.contains('ed-previewing')) return; var t = e.target, k = e.key.toLowerCase();
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); hGo(-1); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); hGo(1); }
+  }
+  function touch() { dirty = true; sync(); clearTimeout(hT); hT = setTimeout(hFlush, 450); }
   function sync() {
     var vr = document.getElementById('pe-ver'); if (vr) vr.textContent = 'v' + ED.build + (ED.getVer() != null ? ' · saved #' + ED.getVer() : '');
     var st = document.getElementById('pe-state'); if (st) { st.textContent = dirty ? 'Unsaved changes' : 'Editing page'; st.classList.toggle('dirty', dirty); }
@@ -91,6 +103,7 @@
 
   function draw() {
     P.show(card);
+    if (card.detail && card.detail.underConstruction) root.insertBefore(h('div', 'pe-banner', '🚧 Under construction mode is ON — visitors see a placeholder instead of this page. Your content below is kept.'), root.firstChild);
     var body = root.querySelector('.pp-body'); if (!body) { body = h('div', 'pp-body'); root.appendChild(body); }
     body.textContent = ''; body.classList.add('pe-body');
     var redraw = draw2;
@@ -121,15 +134,16 @@
       api = apiFn; ED.setApi(apiFn); root = document.getElementById('project');
       P.ready.then(function () {
         if (!P.content || !P.card) { toast('This page is not saved yet. Open the card on the home page, tick “Give this card its own page”, press Save, then come back.', true); return; }
-        draft = clone(P.content); saved = clone(P.content);
+        draft = clone(P.content); saved = clone(P.content); hInit(); document.addEventListener('keydown', hKey);
         card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0];
         document.body.classList.add('is-editing-page'); P.editing = true; ED.frame();
         bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing page'); st.id = 'pe-state'; bar.appendChild(st);
         ED.setVer(P.version != null ? P.version : null); var vr = h('span', 'ed-ver'); vr.id = 'pe-ver'; bar.appendChild(vr);
         barSave = btn(bar, 'Save changes', save, 'ed-save');
-        btn(bar, 'Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; draft = clone(saved); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; dirty = false; sync(); draw(); });
-        var ucb = btn(bar, '', function () { card.detail.underConstruction = !card.detail.underConstruction; touch(); ucs(); }); function ucs() { ucb.textContent = card.detail.underConstruction ? '🚧 Under construction: ON' : '🚧 Under construction: off'; } ucs();
+        btn(bar, 'Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; draft = clone(saved); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; hInit(); dirty = false; sync(); draw(); });
+        var ucb = btn(bar, '', function () { card.detail.underConstruction = !card.detail.underConstruction; touch(); ucs(); draw(); }); function ucs() { ucb.textContent = card.detail.underConstruction ? '🚧 Under construction: ON' : '🚧 Under construction: off'; } ucs();
         btn(bar, 'Edit card details', function () { go('/?edit=1&card=' + encodeURIComponent(card.id)); });
+        btn(bar, '↶ Undo', function () { hGo(-1); }); btn(bar, '↷ Redo', function () { hGo(1); });
         var pvb; btn(bar, '👁 Preview as visitor', function () {
           document.body.classList.add('ed-previewing'); P.editing = false; P.show(card);
           pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); P.editing = true; draw(); }, save);

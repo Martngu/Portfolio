@@ -76,3 +76,7 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 - All R9 milestones done + tested headlessly (home editor, Read more editor, About editor). Added `PortfolioPageEdit.pause()`, `ED.frame()` / `ED.previewBar()` / `ED.hlBar()` usage in project-editor.js and page-editor.js.
 - Nothing is verified on the live Cloudflare site yet. Next: owner feedback → log new requests in REQUESTS.md.
 - REMINDER: token-limit rule (top of this file) — stop and hand over when near the limit.
+
+## Session 9 — R11 (build 4.8)
+- New: `data-yt-soon`, per-button `soon` flag (content-loader.js + cards.js), Buttons tab lists YouTube + all buttons, undo/redo (`histGo` in editor.js, `hGo` in project-editor.js), edit-mode chips, gentler frame, fixed-width bar, "View my CV".
+- Owner rule reminder: ship the .zip EARLY and after every milestone (present_files) — a log is worthless if the zip can't be sent. Stop at the token limit and hand over.

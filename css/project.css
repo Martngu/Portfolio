@@ -74,3 +74,5 @@
 .pe-split__img .pe-img { width: 100%; max-height: none; }
 @media (max-width: 720px) { .pe-split, .pe-split--right { flex-direction: column; } .pe-split__img { flex: none; width: 100%; } }
 .ed-hlbar { display: flex; gap: 8px; align-items: center; margin: 2px 0 4px; font-size: .75rem; color: var(--color-text-muted); }
+
+.pe-banner { margin: 0 0 14px; padding: 10px 14px; border: 1px solid #ff9f43; border-radius: 10px; background: rgba(255,159,67,.1); color: #ffb870; font-size: .9rem; }

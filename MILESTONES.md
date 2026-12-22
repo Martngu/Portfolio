@@ -27,3 +27,4 @@ Definition of done for each milestone: works locally with `npx wrangler pages de
 - [x] M18 page/hero/About/Contact editing (build 4.4).
 - [~] M19–M25 (R9) partly built, untested — see REQUESTS.md R9. [ ] Owner to confirm R8 live.
 - [x] M19–M25 (R9) finished and headless-tested, build 4.6. [ ] Owner to confirm R8 + R9 on the live site.
+- [x] M26–M34 (R11) built, build 4.8. [ ] Owner confirms on live site (esp. M31 blur-hiding and undo on Read more pages).

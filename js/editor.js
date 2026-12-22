@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '4.6';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '4.8';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -23,6 +23,7 @@
   function touch(skipRender) {
     dirty = true; syncBar();
     if (dlg && openId) refreshPreview();
+    histPush();
     if (skipRender) return;
     clearTimeout(tmr); tmr = setTimeout(rerender, 180);
   }
@@ -57,6 +58,8 @@
       el.appendChild(t);
       var open = h('button', 'ed-open', '✎ Open & edit this card'); open.type = 'button';
       open.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); openCardEditor(id); });
+      var c1 = card(id), chs = []; if (c1 && c1.detail && c1.detail.enabled) chs.push(c1.detail.underConstruction ? '🚧 Read more: under construction' : '📄 Read more page'); if (c1 && c1.comingSoon) chs.push('◐ Blurred');
+      if (chs.length) { var cd = h('div', 'ed-chips'); chs.forEach(function (t) { cd.appendChild(h('span', 'ed-chip', t)); }); el.appendChild(cd); }
       el.appendChild(open);
       var c0 = card(id), q = h('div', 'ed-quick');
       var bl = h('button', c0 && c0.comingSoon ? 'on' : '', c0 && c0.comingSoon ? '◐ Blur: ON' : '◐ Blur: off'); bl.type = 'button'; bl.title = 'Temporarily blur this card with a “Coming soon” badge';
@@ -221,6 +224,22 @@
     else { if (pvBar) pvBar.remove(); rerender(); }
   }
 
+  /* ---------- undo / redo (Ctrl+Z / Ctrl+Y) ---------- */
+  var hist = [], hi = 0, hT = null;
+  function histInit() { hist = [JSON.stringify(draft)]; hi = 0; }
+  function histFlush() { if (hT) { clearTimeout(hT); hT = null; } if (!draft) return; var j = JSON.stringify(draft); if (j === hist[hi]) return; hist = hist.slice(0, hi + 1); hist.push(j); if (hist.length > 80) hist.shift(); hi = hist.length - 1; }
+  function histPush() { clearTimeout(hT); hT = setTimeout(histFlush, 450); }
+  function histGo(d) {
+    histFlush(); var n = hi + d; if (n < 0 || n >= hist.length) return toast(d < 0 ? 'Nothing to undo' : 'Nothing to redo');
+    hi = n; draft = JSON.parse(hist[hi]); dirty = hist[hi] !== JSON.stringify(saved); closeDlg();
+    if (window.PortfolioPageEdit) window.PortfolioPageEdit.attach(draft, touch); rerender(); syncBar(); toast(d < 0 ? '↶ Undone (Ctrl+Y to redo)' : '↷ Redone');
+  }
+  function undoKey(e) {
+    if (previewing || !(e.ctrlKey || e.metaKey)) return; var t = e.target, k = e.key.toLowerCase();
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;   // inside a text box the browser's own undo works
+    if (k === 'z' && !e.shiftKey) { e.preventDefault(); histGo(-1); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); histGo(1); }
+  }
+
   /* ---------- big centered editor dialogs ---------- */
   var dlg = null, dlgSave = null;
   var cardEd = null, pvT, stageEl = null, previewing = false, showFull = false;
@@ -318,18 +337,24 @@
         var ovf = field(g, 'Overview', m.overview, function (v) { m.overview = v; touch(); }, { multiline: true, rows: 6 }); hlBar(ovf); full(ovf.parentNode);
         var cof = field(g, 'Contributions (one per line)', (m.contributions || []).join('\n'), function (v) {
           m.contributions = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); touch(); }, { multiline: true, rows: 5 }); hlBar(cof); full(cof.parentNode);
+        var auto = String(m.programs || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+        g.appendChild(full(h('p', 'admin-hint', auto.length ? 'Auto-highlighted words (from “Programs used”): ' + auto.join(', ') + '. They glow wherever they appear above — even if you retype them. Remove a name from “Programs used” to stop that. Other words: use ✨ Highlight.' : 'No auto-highlighted words: add names to “Programs used” (comma separated) and they glow in the contributions. Other words: use ✨ Highlight.')));
       }
       if (cur === 'media') {
-        full(field(g, 'YouTube video shown inside the popup (paste link or ID)', c.youtube, function (v) { c.youtube = ytId(v); touch(); }).parentNode);
+        d.body.insertBefore(h('p', 'admin-hint', 'Everything at the bottom of the popup is managed here, in the same order visitors see it. The popup on the left updates live.'), g);
+        var yb = full(h('div', 'ed-btnbox')); g.appendChild(yb); yb.appendChild(h('strong', '', '▶ YouTube video (plays inside the popup)'));
+        field(yb, 'YouTube link or ID', c.youtube, function (v) { c.youtube = ytId(v); touch(); });
+        check(yb, 'Coming soon — show a “Video — Coming Soon” placeholder instead', c.youtubeSoon, function (v) { c.youtubeSoon = v; touch(); });
         var list = full(h('div', 'ed-buttons')); g.appendChild(list);
         var drawButtons = function () {
           list.textContent = '';
-          if (!c.buttons.length) list.appendChild(h('p', 'admin-hint', 'No buttons yet. Add one below — YouTube, a link, or a file download.'));
+          if (!c.buttons.length) list.appendChild(h('p', 'admin-hint', 'No extra buttons yet. Add a link, a YouTube button or a download below.'));
           c.buttons.forEach(function (bt, i) {
             var box = h('div', 'ed-btnbox'), bg = grid(box);
             select(bg, 'Type', bt.type || 'link', [['link', 'Link'], ['youtube', 'YouTube'], ['download', 'Download']], function (v) { bt.type = v; touch(); });
             field(bg, 'Button text', bt.label, function (v) { bt.label = v; touch(); });
             full(urlWithUpload(bg, 'URL (or upload a file)', bt.url, '.pdf,.zip,image/*', function (v) { bt.url = v; touch(); }).parentNode.parentNode);
+            check(bg, 'Coming soon — show a disabled “… — Coming Soon” button (link stays hidden)', bt.soon, function (v) { bt.soon = v; touch(); }); bg.lastChild.classList.add('ed-full');
             var r = h('div', 'admin-row');
             [['↑', -1], ['↓', 1]].forEach(function (dd) { var x = h('button', 'admin-btn admin-btn--ghost ed-small', dd[0]); x.type = 'button';
               x.onclick = function () { var j = i + dd[1]; if (j < 0 || j >= c.buttons.length) return; c.buttons.splice(j, 0, c.buttons.splice(i, 1)[0]); touch(); drawButtons(); }; r.appendChild(x); });
@@ -344,6 +369,7 @@
           var b = h('button', 'admin-btn ed-small', a[0]); b.type = 'button';
           b.onclick = function () { c.buttons.push({ type: a[1], label: a[2], url: '' }); touch(); drawButtons(); }; addRow.appendChild(b);
         });
+        if (c.comingSoon) g.appendChild(full(h('p', 'admin-hint', 'Note: this card has the Blur / “Coming soon” switch ON, so visitors currently see placeholders instead of these buttons.')));
       }
       if (cur === 'page') {
         var wrap = full(h('div', 'ed-pagebox')); g.appendChild(wrap);
@@ -430,6 +456,7 @@
     btn('Page heading', function () { var v = prompt('Heading above the tabs:', draft.heading || ''); if (v != null) { draft.heading = v; touch(); } });
     btn('History', function () { window.open('/changelog', '_blank'); });
     btn('Password', openPassword);
+    btn('↶ Undo', function () { histGo(-1); }); btn('↷ Redo', function () { histGo(1); });
     btn('👁 Preview as visitor', function () { setPreview(true); }, '');
     barSave = btn('Save changes', save, 'ed-save'); btn('Discard', discard); btn('Exit', exit);
     btn('Log out', function () { if (dirty && !confirm('Unsaved changes will be lost. Log out?')) return; window.PortfolioAdmin.logout(); });
@@ -449,7 +476,7 @@
   function discard() {
     if (window.PortfolioPageEdit && window.PortfolioPageEdit.touched && confirm('Throw away all unsaved changes?')) { dirty = false; location.reload(); return; }
     if (dirty && !confirm('Throw away all unsaved changes?')) return;
-    draft = clone(saved); dirty = false; closeDlg(); syncBar(); rerender();
+    draft = clone(saved); histInit(); dirty = false; closeDlg(); syncBar(); rerender();
   }
   function exit() {
     if (dirty && !confirm('You have unsaved changes. Leave edit mode anyway?')) return;
@@ -479,7 +506,7 @@
         : fetch('/seed/content.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('seed/content.json missing (' + r.status + ')'); return r.json(); });
       src.then(function (c) {
         if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards) || !c.cards.length) throw new Error('no cards found in the starting content');
-        draft = clone(c); saved = clone(c); contentVer = PF.version != null ? PF.version : null;
+        draft = clone(c); saved = clone(c); histInit(); document.addEventListener('keydown', undoKey); contentVer = PF.version != null ? PF.version : null;
         document.body.classList.add('is-editing'); frame(); buildBar(); syncBar(); rerender(); if (window.PortfolioPageEdit) window.PortfolioPageEdit.attach(draft, touch);
         window.addEventListener('beforeunload', guard);
         document.addEventListener('click', blockClicks, true); document.addEventListener('dblclick', blockClicks, true); document.addEventListener('keydown', blockClicks, true);

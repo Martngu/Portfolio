@@ -134,3 +134,12 @@ body.is-editing.ed-fullcards .card--project .card__thumb { aspect-ratio: auto; }
 .ed-danger { margin-top: 18px; padding: 14px; border: 1px solid #5a2a2a; border-radius: 12px; background: rgba(255,80,80,.05); }
 .ed-confirm { margin: 8px 8px 0 0; padding: 8px 10px; border: 1px solid #5a2a2a; border-radius: 8px; background: #111; color: var(--color-text); font: inherit; }
 @media (max-width: 900px) { .ed-stage { inset: 0 0 55vh 0; } }
+
+/* ===== v4.7: gentler edit indicator + bar that never moves ===== */
+.ed-frame { border: 0; box-shadow: inset 0 3px 0 rgba(127,255,0,.8), inset 0 0 70px rgba(127,255,0,.05); }
+.ed-frame__tag { top: 3px; padding: 2px 12px 3px; background: rgba(127,255,0,.85); font-size: .62rem; border-radius: 0 0 10px 10px; opacity: .9; }
+.ed-bar__state { display: inline-block; min-width: 128px; text-align: center; white-space: nowrap; }
+.ed-ver { display: inline-block; min-width: 112px; text-align: center; white-space: nowrap; }
+.ed-save { min-width: 138px; white-space: nowrap; }
+
+.ed-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 12px 8px; } .ed-chip { font-size: .7rem; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--color-border); color: var(--color-text-muted); background: rgba(255,255,255,.04); }

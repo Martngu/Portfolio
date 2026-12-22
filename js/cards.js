@@ -360,11 +360,12 @@
     document.querySelectorAll('.modal-extra').forEach(function (n) { n.remove(); });
     if (mExtLink && !isComingSoon) {
       let btns = [];
-      try { btns = JSON.parse(card.dataset.buttons || '[]').filter(function (b) { return b && b.url; }); } catch (e) {}
+      try { btns = JSON.parse(card.dataset.buttons || '[]').filter(function (b) { return b && (b.url || b.soon); }); } catch (e) {}
       mExtLink.removeAttribute('download');
-      if (btns[0] && btns[0].type === 'download') mExtLink.setAttribute('download', '');
+      const firstReal = !!(btns[0] && btns[0].url && !btns[0].soon);
+      if (firstReal && btns[0].type === 'download') mExtLink.setAttribute('download', '');
       let anchor = mExtLink;
-      const addBtn = function (label, url, sameTab, download) {
+      const addBtn = function (label, url, sameTab, download, disabled) {
         const a = mExtLink.cloneNode(true);
         a.removeAttribute('id'); a.classList.add('modal-extra');
         const t = a.querySelector('#modal-ext-text');
@@ -372,9 +373,10 @@
         a.href = url; a.style.display = 'inline-flex'; a.style.opacity = ''; a.style.pointerEvents = '';
         if (sameTab) { a.removeAttribute('target'); } 
         if (download) a.setAttribute('download', ''); else a.removeAttribute('download');
+        if (disabled) { a.href = '#'; a.onclick = function (e) { e.preventDefault(); }; a.style.opacity = '0.45'; a.style.pointerEvents = 'none'; a.style.cursor = 'default'; }
         anchor.after(a); anchor = a;
       };
-      btns.slice(1).forEach(function (b) { addBtn(b.label || 'Open', b.url, false, b.type === 'download'); });
+      (firstReal ? btns.slice(1) : btns).forEach(function (b) { if (b.soon) addBtn((b.label || 'Link') + ' \u2014 Coming Soon', '#', false, false, true); else addBtn(b.label || 'Open', b.url, false, b.type === 'download'); });
       if (card.dataset.detail) addBtn('Read more \u2192', '/p/' + encodeURIComponent(card.dataset.detail), true, false);
     }
 
@@ -404,6 +406,14 @@
           mExtLink.innerHTML = extSvg.outerHTML + ' Download \u2014 Coming Soon';
         }
       }
+      /* Read more still works on Coming Soon cards (the page itself can show an "under construction" placeholder) */
+      if (card.dataset.detail && mExtLink) {
+        var rm = mExtLink.cloneNode(true); rm.removeAttribute('id'); rm.classList.add('modal-extra');
+        var rt = rm.querySelector('#modal-ext-text'); if (rt) { rt.removeAttribute('id'); rt.textContent = 'Read more \u2192'; } else { rm.textContent = 'Read more \u2192'; }
+        rm.href = '/p/' + encodeURIComponent(card.dataset.detail); rm.removeAttribute('target'); rm.removeAttribute('download');
+        rm.style.display = 'inline-flex'; rm.style.opacity = ''; rm.style.pointerEvents = ''; rm.style.cursor = ''; rm.onclick = null;
+        mExtLink.after(rm);
+      }
     } else {
       /* Reset styles AND restore original button content for non-coming-soon cards */
       if (mYtLink) {
@@ -420,6 +430,13 @@
         mExtLink.onclick = null;
         mExtLink.innerHTML = _origExtHTML;
       }
+    }
+
+    /* YouTube marked "coming soon" by the owner: show the placeholder instead of the video */
+    if (card.dataset.ytSoon === '1' && !isComingSoon && mYtLink) {
+      var ySvg = mYtLink.querySelector('svg'); mYtLink.href = '#'; mYtLink.onclick = function (e) { e.preventDefault(); };
+      mYtLink.style.display = 'inline-flex'; mYtLink.style.opacity = '0.45'; mYtLink.style.pointerEvents = 'none'; mYtLink.style.cursor = 'default';
+      if (ySvg) mYtLink.innerHTML = ySvg.outerHTML + ' Video \u2014 Coming Soon';
     }
 
     /* Show modal */
