@@ -95,3 +95,14 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 - [~] M46 (5.4: fixed wrong canonical domain, sitemap, robots, structured data, per-page titles; image compression still open) Code-only SEO (being found on Google) + lightweight loading. Note profile.jpg is 20 MB.
 
 ## R16 — Popup video/picture and "Watch on YouTube" button must be separate, with "add same video as button" — DONE (5.5), UNVERIFIED-LIVE
+
+## R17 — (after 5.5)
+- [ ] M47 Page facts tab tidier. M48 styled scrollbars in edit mode. M49 editor tab strip must fit (no sideways scroll), less scrolling.
+- [ ] M50 Read more: ask to save before leaving (turning the page ON saves without asking); coming back reopens the same card/tab, never loses the tick.
+- [ ] M51 Hero label "Game Designer & Audio Designer" (and similar labels) editable.
+- [ ] M52 (optional) "Changes" view of everything unsaved, git-like. M53 style the 1/10 orb counter.
+
+## R18 — Words highlighted in green are not shown as highlighted in the editor (asked twice); "did you optimise anything?" — DONE (5.7), UNVERIFIED-LIVE
+- [x] About page: a saved text edit erased the green words / italics. `js/overrides.js` now re-applies them (also to edits saved earlier, where the highlighted words are unchanged).
+- [x] Card popup + Read more text boxes now show highlighted words in green (`showGreen` in `js/editor.js`).
+- Optimisation: answered; nothing new optimised in 5.7. R17 is still open.

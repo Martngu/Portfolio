@@ -21,7 +21,19 @@
     return out;
   }
   function linkText(a) { var n = a.childNodes, t = null; for (var i = 0; i < n.length; i++) if (n[i].nodeType === 3 && n[i].nodeValue.trim()) t = n[i]; return t; }
-  function setText(el, v) { el.textContent = v; if (/\n/.test(v)) el.style.whiteSpace = 'pre-line'; }
+  function setText(el, v) {   // keeps the styled words (green highlights, italics) that the page already had
+    if (!el.__marks) el.__marks = Array.prototype.filter.call(el.children, function (c) { return c.tagName !== 'BR' && c.textContent.trim(); }).map(function (c) { return c.cloneNode(true); });
+    el.textContent = v; if (/\n/.test(v)) el.style.whiteSpace = 'pre-line';
+    var from = el.firstChild;   // highlights are in page order, so only search after the previous one
+    el.__marks.forEach(function (m) {
+      var re = new RegExp(m.textContent.trim().split(/\s+/).map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('\\s+'));
+      for (var n = from; n; n = n.nextSibling) {
+        var hit = n.nodeType === 3 && re.exec(n.nodeValue); if (!hit) continue;
+        var mid = n.splitText(hit.index), rest = mid.splitText(hit[0].length), c = m.cloneNode(false); c.textContent = hit[0];
+        el.replaceChild(c, mid); from = rest; return;
+      }
+    });
+  }
   function applyOne(it, v) {
     var el = it.el;
     if (it.kind === 'text' && v.t != null) setText(el, v.t);

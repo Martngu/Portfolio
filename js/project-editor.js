@@ -163,5 +163,12 @@
     if (dirty && !confirm('You have unsaved changes. Leave edit mode?')) return;
     dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname;
   }
-  function go(url) { if (dirty && !confirm('You have unsaved changes. Leave anyway?')) return; dirty = false; location.href = url; }
+  function go(url) {
+    if (!dirty) { location.href = url; return; }
+    if (confirm('Save your changes before leaving?\n\nOK = save and continue\nCancel = stay here')) save().then(function (ok) { if (ok) location.href = url; });
+  }
+  document.addEventListener('click', function (e) {   // "Back to …" and breadcrumbs while editing
+    var a = document.body.classList.contains('is-editing-page') && !document.body.classList.contains('ed-previewing') && e.target.closest && e.target.closest('#crumbs a, .pp-foot a, .pp-btn--ghost[href^="/"]');
+    if (a) { e.preventDefault(); e.stopPropagation(); go(a.getAttribute('href')); }
+  }, true);
 })();

@@ -61,7 +61,7 @@
     var section = document.querySelector('.composition-section') || (bar && bar.parentNode);
     if (!bar || !section) return;
     var heading = document.querySelector('.composition-header__role');
-    if (heading && content.heading) heading.textContent = content.heading;
+    if (heading && content.heading && heading.textContent !== content.heading) heading.textContent = content.heading;
     var cur = activeTab || (document.querySelector('.tab-btn.active') || {}).dataset && document.querySelector('.tab-btn.active').dataset.tab;
     if (!content.tabs.some(function (t) { return t.id === cur; })) cur = content.tabs[0] && content.tabs[0].id;
 

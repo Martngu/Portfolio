@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.5';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.7';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -30,6 +30,12 @@
   function rerender() {
     if (previewing) return;
     PF.renderAll(draft, activeTab(), true); decorate(); window.PortfolioCards.reinit();
+    var hd = document.querySelector('.composition-header__role');
+    if (hd && !hd.isContentEditable) {
+      hd.setAttribute('contenteditable', 'true'); hd.setAttribute('spellcheck', 'false'); hd.classList.add('pg-edit', 'pg-edit--text');
+      hd.addEventListener('input', function () { draft.heading = hd.textContent; touch(); });
+      hd.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+    }
     // Safety net: never leave cards stuck in their hidden "before reveal" state while editing.
     var cs = document.querySelectorAll('.card-stagger'); cs.forEach(function (c) { c.classList.add('no-transition', 'is-visible'); });
     requestAnimationFrame(function () { requestAnimationFrame(function () { cs.forEach(function (c) { c.classList.remove('no-transition'); }); }); });
@@ -200,7 +206,7 @@
     wrap.appendChild(b); parent.appendChild(wrap); return inp;
   }
 
-  function hlBar(ta) {   // "Highlight selected words" button above a textarea (wraps the selection in **…**)
+  function hlBar(ta, names) {   // "Highlight selected words" button above a textarea (wraps the selection in **…**)
     var row = h('div', 'ed-hlbar'), b = h('button', 'admin-btn admin-btn--ghost ed-small', '✨ Highlight selected words'); b.type = 'button';
     b.onmousedown = function (e) { e.preventDefault(); };
     b.onclick = function () {
@@ -208,6 +214,33 @@
       ta.value = ta.value.slice(0, a) + '**' + ta.value.slice(a, z) + '**' + ta.value.slice(z); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); ta.setSelectionRange(a, z + 4);
     };
     row.appendChild(b); row.appendChild(h('span', '', 'or type **word**')); ta.parentNode.insertBefore(row, ta);
+    return showGreen(ta, names);
+  }
+  function showGreen(ta, names) {   // a textarea cannot colour words, so a copy of the text is drawn exactly behind it
+    var wrap = h('div', 'ed-hlwrap'), back = h('div', 'ed-hlback'); back.setAttribute('aria-hidden', 'true');
+    ta.parentNode.insertBefore(wrap, ta); wrap.appendChild(back); wrap.appendChild(ta);
+    function paint() {
+      var parts = ['\\*\\*[^*\\n]+\\*\\*'].concat((names ? names() : []).filter(Boolean).map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }));
+      back.textContent = '';
+      String(ta.value).split(new RegExp('(' + parts.join('|') + ')', 'gi')).forEach(function (seg, i) { if (seg) back.appendChild(i % 2 ? h('mark', '', seg) : document.createTextNode(seg)); });
+      back.appendChild(document.createTextNode('\n '));
+      back.scrollTop = ta.scrollTop;
+    }
+    function fit() {
+      if (!ta.isConnected) return;
+      var c = getComputedStyle(ta);
+      if (!wrap.classList.contains('on')) {
+        ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'lineHeight', 'letterSpacing', 'textAlign', 'textTransform', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth'].forEach(function (p) { back.style[p] = c[p]; });
+        back.style.color = c.color; ta.style.caretColor = c.color; wrap.classList.add('on');
+      }
+      back.style.left = ta.offsetLeft + 'px'; back.style.top = ta.offsetTop + 'px'; back.style.height = ta.offsetHeight + 'px';
+      back.style.width = (ta.clientWidth + parseFloat(c.borderLeftWidth) + parseFloat(c.borderRightWidth)) + 'px';
+      paint();
+    }
+    ta.addEventListener('input', fit); ta.addEventListener('scroll', function () { back.scrollTop = ta.scrollTop; });
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(ta);
+    requestAnimationFrame(fit);
+    return fit;
   }
   function frame() { if (document.querySelector('.ed-frame')) return; var f = h('div', 'ed-frame'); f.appendChild(h('span', 'ed-frame__tag', '✎ EDIT MODE')); document.body.appendChild(f); }
   function previewBar(onBack, onSave) {
@@ -293,7 +326,7 @@
       date: String(c.date || m.date || '').replace(/[\[\]]/g, '').replace(/^Date:\s*/i, '') };
     var list = clone(c.facts || []);
     FACTS.forEach(function (f) { if (!list.some(function (x) { return x.key === f[0]; })) list.push({ key: f[0] }); });
-    g.appendChild(full(h('p', 'admin-hint', 'These are the labels at the top of the Read more page. An empty value uses the card’s own info. Changes here affect only that page.')));
+    g.appendChild(full(h('p', 'admin-hint', 'Labels at the top of the Read more page. Grey text = taken from the card; type to replace it on that page only.')));
     var preview = full(h('div', 'pp-meta')), rows = full(h('div', 'ed-buttons')); g.appendChild(preview); g.appendChild(rows);
     function show() {
       preview.textContent = '';
@@ -303,16 +336,17 @@
     function draw() {
       rows.textContent = '';
       list.forEach(function (x, i) {
-        var box = h('div', 'ed-btnbox'), known = FACTS.filter(function (f) { return f[0] === x.key; })[0];
-        box.appendChild(h('strong', '', known ? known[1] : 'Your own label'));
-        check(box, 'Show on the page', !x.hide, function (v) { x.hide = !v; save(); });
-        field(box, 'Label in front (optional)', x.label, function (v) { x.label = v; save(); });
-        field(box, known ? 'Wording on the page (empty = “' + (source[x.key] || 'nothing') + '”)' : 'Wording', x.value, function (v) { x.value = v; save(); });
-        var r = h('div', 'admin-row');
-        [['↑', -1], ['↓', 1]].forEach(function (d) { var b = h('button', 'admin-btn admin-btn--ghost ed-small', d[0]); b.type = 'button';
-          b.onclick = function () { var j = i + d[1]; if (j < 0 || j >= list.length) return; list.splice(j, 0, list.splice(i, 1)[0]); save(); draw(); }; r.appendChild(b); });
-        if (!known) { var rm = h('button', 'admin-btn admin-btn--danger ed-small', 'Remove'); rm.type = 'button'; rm.onclick = function () { list.splice(i, 1); save(); draw(); }; r.appendChild(rm); }
-        box.appendChild(r); rows.appendChild(box);
+        var box = h('div', 'ed-fact' + (x.hide ? ' off' : '')), known = FACTS.filter(function (f) { return f[0] === x.key; })[0];
+        var top = h('div', 'ed-fact__top'); box.appendChild(top);
+        check(top, known ? known[1] : 'Your own label', !x.hide, function (v) { x.hide = !v; box.classList.toggle('off', !v); save(); });
+        [['↑', -1, 'Move up'], ['↓', 1, 'Move down']].forEach(function (d) { var b = h('button', 'ed-tool', d[0]); b.type = 'button'; b.title = d[2];
+          b.onclick = function () { var j = i + d[1]; if (j < 0 || j >= list.length) return; list.splice(j, 0, list.splice(i, 1)[0]); save(); draw(); }; top.appendChild(b); });
+        if (!known) { var rm = h('button', 'ed-tool', '✕'); rm.type = 'button'; rm.title = 'Remove'; rm.onclick = function () { list.splice(i, 1); save(); draw(); }; top.appendChild(rm); }
+        var io = h('div', 'ed-fact__in'); box.appendChild(io);
+        function box2(value, ph, label, set) { var n = h('input'); n.type = 'text'; n.value = value || ''; n.placeholder = ph; n.setAttribute('aria-label', label); n.oninput = function () { set(n.value); save(); }; io.appendChild(n); }
+        box2(x.label, 'Prefix (optional)', 'Label in front', function (v) { x.label = v; });
+        box2(x.value, source[x.key] || 'Text to show', 'Wording', function (v) { x.value = v; });
+        rows.appendChild(box);
       });
       var add = h('button', 'admin-btn ed-small', '+ Add label'); add.type = 'button';
       add.onclick = function () { list.push({ key: '' }); save(); draw(); }; rows.appendChild(add);
@@ -334,6 +368,29 @@
     return doc;
   }
 
+  var lastCardTab = 'card';
+  function onlyTurnedPageOn() {   // is switching a Read more page on the only unsaved change?
+    var strip = function (doc) { var d = clone(doc); d.cards.forEach(function (c) { var x = c.detail || {}; c.detail = { blocks: x.blocks || [] }; }); return JSON.stringify(d); };
+    var turnedOff = saved.cards.some(function (o) { var n = draft.cards.filter(function (c) { return c.id === o.id; })[0]; return n && o.detail && o.detail.enabled && !(n.detail && n.detail.enabled); });
+    return !turnedOff && strip(draft) === strip(saved);
+  }
+  function leaveFor(url) {
+    var go = function () { location.href = url; };
+    if (!dirty) return go();
+    if (!onlyTurnedPageOn() && !confirm('Save your changes before opening the page?\n\nOK = save and open\nCancel = stay here')) return;
+    save().then(function (ok) { if (ok) go(); });
+  }
+  function rememberPlace() {
+    if (!document.body.classList.contains('is-editing')) return;
+    try { sessionStorage.setItem('pf-place', JSON.stringify({ y: window.scrollY, tab: activeTab(), card: openId, view: lastCardTab })); } catch (e) {}
+  }
+  function returnToPlace() {
+    var p; try { p = JSON.parse(sessionStorage.getItem('pf-place') || 'null'); sessionStorage.removeItem('pf-place'); } catch (e) {}
+    if (!p || /[?&]card=/.test(location.search)) return;
+    var t = p.tab && document.querySelector('.tab-btn[data-tab="' + CSS.escape(p.tab) + '"]'); if (t) t.click();
+    setTimeout(function () { window.scrollTo(0, p.y || 0); if (p.card && card(p.card)) openCardEditor(p.card, p.view); }, 350);
+  }
+
   function openCardEditor(id, tabKey) {
     var c = card(id); if (!c) return; openId = id; selectCard(id);
     c.modal = c.modal || {}; c.buttons = c.buttons || []; c.detail = c.detail || { enabled: false, slug: '', blocks: [] };
@@ -349,7 +406,7 @@
     });
     var strip = h('div', 'ed-dlg__tabs'); d.box.insertBefore(strip, d.body);
     function drawTabs() {
-      strip.textContent = '';
+      lastCardTab = cur; strip.textContent = '';
       TABS.forEach(function (t) { var b = h('button', 'ed-dtab' + (t[0] === cur ? ' on' : ''), t[1]); b.type = 'button'; b.onclick = function () { cur = t[0]; drawTabs(); draw(); mode(); }; strip.appendChild(b); });
     }
     function draw() {
@@ -399,11 +456,13 @@
         urlWithUpload(yb, 'Popup picture or GIF (empty = card thumbnail)', c.popupImage, 'image/*', function (v) { c.popupImage = v; touch(); });
         [['title', 'Popup title'], ['tag', 'Popup tag'], ['date', 'Date'], ['role', 'Role'], ['platform', 'Platform'], ['team', 'Team size'], ['duration', 'Duration'], ['programs', 'Programs used']]
           .forEach(function (f) { field(g, f[1], m[f[0]], function (v) { m[f[0]] = v; touch(); }); });
-        var ovf = field(g, 'Overview', m.overview, function (v) { m.overview = v; touch(); }, { multiline: true, rows: 6 }); hlBar(ovf); full(ovf.parentNode);
+        var ovf = field(g, 'Overview', m.overview, function (v) { m.overview = v; touch(); }, { multiline: true, rows: 6 }); hlBar(ovf); full(ovf.closest('label'));
         var cof = field(g, 'Contributions (one per line)', (m.contributions || []).join('\n'), function (v) {
-          m.contributions = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); touch(); }, { multiline: true, rows: 5 }); hlBar(cof); full(cof.parentNode);
+          m.contributions = v.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); touch(); }, { multiline: true, rows: 5 });
+        var paintCof = hlBar(cof, function () { return String(m.programs || '').split(',').map(function (x) { return x.trim(); }); }); full(cof.closest('label'));
+        g.addEventListener('input', function () { paintCof(); });
         var auto = String(m.programs || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
-        g.appendChild(full(h('p', 'admin-hint', auto.length ? 'Auto-highlighted words (from “Programs used”): ' + auto.join(', ') + '. They glow wherever they appear above — even if you retype them. Remove a name from “Programs used” to stop that. Other words: use ✨ Highlight.' : 'No auto-highlighted words: add names to “Programs used” (comma separated) and they glow in the contributions. Other words: use ✨ Highlight.')));
+        g.appendChild(full(h('p', 'admin-hint', auto.length ? 'Auto-highlighted words (from “Programs used”): ' + auto.join(', ') + '. They glow in the contributions, even if you retype them. Remove a name from “Programs used” to stop that. Other words: use ✨ Highlight.' : 'No auto-highlighted words: add names to “Programs used” (comma separated) and they glow in the contributions. Other words: use ✨ Highlight.')));
       }
       if (cur === 'media') {
         d.body.insertBefore(h('p', 'admin-hint', 'Everything at the bottom of the popup is managed here, in the same order visitors see it. The popup on the left updates live.'), g);
@@ -446,7 +505,7 @@
           check(wrap, 'Under construction — visitors see a placeholder (your content below is kept)', c.detail.underConstruction, function (v) { c.detail.underConstruction = v; touch(); });
           wrap.appendChild(h('p', 'admin-hint', 'The page has ' + (c.detail.blocks || []).length + ' content block(s). You build it directly on the page itself — headings, text, images, videos, buttons — exactly as visitors will see it.'));
           var go = h('button', 'admin-btn', 'Edit the page contents →'); go.type = 'button';
-          go.onclick = function () { go.disabled = true; (dirty ? save() : Promise.resolve(true)).then(function (ok) { if (ok) location.href = '/p/' + encodeURIComponent(c.detail.slug || c.id) + '?edit=1'; else go.disabled = false; }); };
+          go.onclick = function () { leaveFor('/p/' + encodeURIComponent(c.detail.slug || c.id) + '?edit=1'); };
           wrap.appendChild(go);
         }
       }
@@ -543,15 +602,17 @@
   }
   function exit() {
     if (dirty && !confirm('You have unsaved changes. Leave edit mode anyway?')) return;
-    dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname;
+    dirty = false; window.removeEventListener('pagehide', rememberPlace); window.PortfolioAdmin.setEditing(false); location.href = location.pathname;
   }
   function guard(e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } }
   function blockClicks(e) {   // in edit mode: click = select, double-click / Enter = open the editor (never the visitor popup)
     if (!document.body.classList.contains('is-editing') || previewing) return;
     if (e.target.closest && e.target.closest('#card-modal') && document.body.classList.contains('ed-split')) {   // popup preview: never navigate / close by accident
-      if (e.type === 'click') { if (e.target.closest('a')) e.preventDefault(); if (e.target.id === 'card-modal' || e.target.closest('#modal-close')) e.stopPropagation(); else previewClick(e); }
+      if (e.type === 'click') { var pm = e.target.closest('a[href^="/p/"]'); if (pm) { e.preventDefault(); e.stopPropagation(); return leaveFor(pm.getAttribute('href') + '?edit=1'); } if (e.target.closest('a')) e.preventDefault(); if (e.target.id === 'card-modal' || e.target.closest('#modal-close')) e.stopPropagation(); else previewClick(e); }
       return;
     }
+    var more = e.type === 'click' && e.target.closest && e.target.closest('a[href^="/p/"]');
+    if (more) { e.preventDefault(); e.stopPropagation(); return leaveFor(more.getAttribute('href') + '?edit=1'); }
     if (e.target.closest && e.target.closest('.ed-dlg, .ed-bar, .ed-tools, .ed-open, .ed-quick, .ed-add')) return;
     var el = e.target.closest && e.target.closest('.card[data-card-id]');
     if (!el) return;
@@ -571,9 +632,10 @@
         if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards) || !c.cards.length) throw new Error('no cards found in the starting content');
         draft = splitYouTube(clone(c)); saved = clone(draft); histInit(); document.addEventListener('keydown', undoKey); contentVer = PF.version != null ? PF.version : null;
         document.body.classList.add('is-editing'); frame(); buildBar(); syncBar(); rerender(); if (window.PortfolioPageEdit) window.PortfolioPageEdit.attach(draft, touch);
-        window.addEventListener('beforeunload', guard);
+        window.addEventListener('beforeunload', guard); window.addEventListener('pagehide', rememberPlace);
         document.addEventListener('click', blockClicks, true); document.addEventListener('dblclick', blockClicks, true); document.addEventListener('keydown', blockClicks, true);
         if (!PF.content) toast('First save will copy your current site into the database.');
+        returnToPlace();
         var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, new URLSearchParams(location.search).get('tab') || 'page');
       }).catch(function (e) { toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
