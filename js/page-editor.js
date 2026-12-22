@@ -80,7 +80,7 @@
         draft = clone(c); saved = clone(c); document.body.classList.add('is-editing-page'); ED.frame();
         bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing page'); st.id = 'pg-state'; bar.appendChild(st);
         var vr = h('span', 'ed-ver'); vr.id = 'pg-ver'; bar.appendChild(vr);
-        barSave = btn('Save changes', save, 'ed-save'); btn('Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; dirty = false; location.reload(); });
+        barSave = btn('Save changes', function () { ED.review({ saved: function () { return saved; }, draft: function () { return draft; }, save: save }); }, 'ed-save'); btn('Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; dirty = false; location.reload(); });
         var pvb; btn('👁 Preview as visitor', function () {
           PE.pause(true); document.body.classList.add('ed-previewing');
           pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); PE.pause(false); }, save);

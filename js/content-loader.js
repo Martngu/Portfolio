@@ -83,8 +83,8 @@
   // Only the home page has the card area.
   if (document.querySelector('.tab-bar')) {
     window.__portfolioReady = fetch('/api/content', { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (r) { if (!r.ok) P.failed = true; return r.ok ? r.json() : null; })
       .then(function (d) { P.version = d && d.version; if (d && d.content) renderAll(d.content); else P.content = null; })
-      .catch(function () { P.content = null; });
+      .catch(function () { P.content = null; P.failed = true; });
   }
 })();

@@ -68,6 +68,11 @@
     g.fillStyle = W(0.6 + 0.4 * breath); g.fill();
   }
 
+  cv.style.pointerEvents = 'auto'; cv.style.cursor = 'pointer'; cv.style.userSelect = 'none';
+  cv.addEventListener('click', function (e) {   // click (or spam) the logo: it pulses
+    e.preventDefault();
+    if (cv.animate) cv.animate([{ scale: '1' }, { scale: '1.35' }, { scale: '1' }], { duration: 320, easing: 'ease-out' });
+  });
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { draw(1.6); return; }
   (function loop(ms) { draw((ms || 0) / 1000); requestAnimationFrame(loop); })(0);
 })();

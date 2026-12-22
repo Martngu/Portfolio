@@ -142,7 +142,11 @@
         document.body.classList.add('is-editing-page'); P.editing = true; ED.frame();
         bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing page'); st.id = 'pe-state'; bar.appendChild(st);
         ED.setVer(P.version != null ? P.version : null); var vr = h('span', 'ed-ver'); vr.id = 'pe-ver'; bar.appendChild(vr);
-        barSave = btn(bar, 'Save changes', save, 'ed-save');
+        barSave = btn(bar, 'Save changes', function () {
+          var mine = function () { return draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; };
+          ED.review({ saved: function () { return saved; }, draft: function () { return draft; }, save: save,
+            reverted: function () { card = mine(); card.detail = card.detail || {}; dirty = JSON.stringify(draft) !== JSON.stringify(saved); sync(); draw(); } });
+        }, 'ed-save');
         btn(bar, 'Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; draft = clone(saved); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; hInit(); dirty = false; sync(); draw(); });
         var ucb = btn(bar, '', function () { card.detail.underConstruction = !card.detail.underConstruction; touch(); ucs(); draw(); }); function ucs() { ucb.textContent = card.detail.underConstruction ? '🚧 Under construction: ON' : '🚧 Under construction: off'; } ucs();
         btn(bar, 'Edit page facts', function () { go('/?edit=1&tab=facts&card=' + encodeURIComponent(card.id)); });

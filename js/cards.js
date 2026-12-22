@@ -263,7 +263,8 @@
     const wantsImage = card.dataset.popupMedia === 'image';
     if (ytId && !wantsImage) {
       if (mIframe) {
-        mIframe.src = 'https://www.youtube-nocookie.com/embed/' + ytId + '?autoplay=0&rel=0&modestbranding=1';
+        var src = 'https://www.youtube-nocookie.com/embed/' + ytId + '?autoplay=0&rel=0&modestbranding=1';
+        if (mIframe.getAttribute('src') !== src) mIframe.src = src;   /* don't reload a video that is already showing */
         mIframe.style.display = 'block';
       }
       if (mMediaImg) {

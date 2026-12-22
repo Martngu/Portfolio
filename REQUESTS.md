@@ -106,3 +106,10 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 - [x] About page: a saved text edit erased the green words / italics. `js/overrides.js` now re-applies them (also to edits saved earlier, where the highlighted words are unchanged).
 - [x] Card popup + Read more text boxes now show highlighted words in green (`showGreen` in `js/editor.js`).
 - Optimisation: answered; nothing new optimised in 5.7. R17 is still open.
+
+## R19 (build 5.8) — DONE, UNVERIFIED-LIVE
+- [x] Cards flashed while typing: redraw only when something visible on a card changes; loaded pictures and videos are reused.
+- [x] Read more tick "unsaved": edit mode could start before /api/content arrived and load the ORIGINAL seed content (saving then overwrote real edits). It now waits, and refuses to start if loading fails.
+- [x] Changes review (old/new, per-item undo on home + Read more) shown when pressing Save (`review` in js/editor.js).
+- [x] Logo pulses on click.
+- [x] Compressed 5 images in assets/images (same names). Owner removed the unused mp4.

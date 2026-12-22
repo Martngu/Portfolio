@@ -106,3 +106,6 @@ Goal: owner-only in-browser editor for his existing static portfolio + per-card 
 
 ## R18 (build 5.7) — green highlights
 - See REQUESTS.md R18. Tested headlessly with a mocked API, not on the live site. Changed words on About do not regain their highlight.
+
+## R18/R19 (build 5.8)
+- Never start the editor before `window.__portfolioReady` resolves (see R19). Tested headlessly with a mocked, slow API; not on the live site.

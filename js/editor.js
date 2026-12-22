@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.7';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.8';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -25,11 +25,20 @@
     if (dlg && openId) refreshPreview();
     histPush();
     if (skipRender) return;
-    clearTimeout(tmr); tmr = setTimeout(rerender, 180);
+    clearTimeout(tmr); tmr = setTimeout(function () { if (cardsLook() !== drawn) rerender(); }, 180);
+  }
+  var drawn = '';
+  function cardsLook() {
+    return JSON.stringify([draft.tabs, draft.heading, draft.cards.map(function (c) { var d = c.detail || {}; return [c.id, c.tab, c.style, c.title, c.desc, c.tag, c.date, c.thumb, c.thumbAlt, c.comingSoon, c.hidden, d.enabled, d.underConstruction]; })]);
+  }
+  function keepImages(from, to) {   // reuse already-loaded <img> elements so nothing blinks
+    var old = {}; from.forEach(function (i) { old[i.getAttribute('src')] = old[i.getAttribute('src')] || []; old[i.getAttribute('src')].push(i); });
+    return function () { to().forEach(function (n) { var o = (old[n.getAttribute('src')] || []).shift(); if (o) { o.alt = n.alt; n.replaceWith(o); } }); };
   }
   function rerender() {
     if (previewing) return;
-    PF.renderAll(draft, activeTab(), true); decorate(); window.PortfolioCards.reinit();
+    var imgs = function () { return document.querySelectorAll('.tab-panel .card__thumb-img'); }, restore = keepImages(imgs(), imgs);
+    drawn = cardsLook(); PF.renderAll(draft, activeTab(), true); restore(); decorate(); window.PortfolioCards.reinit();
     var hd = document.querySelector('.composition-header__role');
     if (hd && !hd.isContentEditable) {
       hd.setAttribute('contenteditable', 'true'); hd.setAttribute('spellcheck', 'false'); hd.classList.add('pg-edit', 'pg-edit--text');
@@ -273,6 +282,89 @@
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); histGo(-1); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); histGo(1); }
   }
 
+  /* ---------- "Changes" review: what is different from the last save ---------- */
+  var NAMES = { title: 'Title', desc: 'Short description', tag: 'Tag', date: 'Date', thumb: 'Card picture', thumbAlt: 'Picture alt text', comingSoon: 'Blur / coming soon', hidden: 'Hidden', youtube: 'Video', youtubeSoon: 'Video coming soon', buttons: 'Buttons', tab: 'Tab', facts: 'Page facts', media: 'Popup shows', popupImage: 'Popup picture', style: 'Style',
+    modal: 'Popup', detail: 'Read more', enabled: 'page on', slug: 'page address', blocks: 'page content', underConstruction: 'under construction', role: 'role', platform: 'platform', team: 'team size', duration: 'duration', programs: 'programs', overview: 'overview', contributions: 'contributions' };
+  function show_(v) {
+    if (v === true) return 'on'; if (v === false || v == null || v === '') return '—';
+    if (Array.isArray(v)) return v.map(function (x) { return typeof x === 'string' ? x : [x.type, x.label || x.value, x.text, (x.items || []).join(', '), x.url || x.src, x.layout, x.soon ? 'coming soon' : '', x.hide ? 'hidden' : ''].filter(Boolean).join(' · '); }).join('\n') || '—';
+    return typeof v === 'object' ? JSON.stringify(v) : String(v);
+  }
+  function same(a, b) { var n = function (v) { return JSON.stringify(v == null || v === false || v === '' || (Array.isArray(v) && !v.length) ? null : v); }; return n(a) === n(b); }
+  function listChanges(a, b) {   // a = saved, b = draft. Each entry can undo itself.
+    var out = [], byId = function (d) { var m = {}; d.cards.forEach(function (c) { m[c.id] = c; }); return m; }, A = byId(a), B = byId(b);
+    function add(where, what, before, after, undo) { out.push({ where: where, what: what, before: before, after: after, undo: undo }); }
+    function fields(where, o, n, prefix) {
+      Object.keys(Object.assign({}, o, n)).forEach(function (k) {
+        var x = o[k], y = n[k]; if (same(x, y)) return;
+        if (!prefix && (k === 'modal' || k === 'detail')) { n[k] = y || {}; return fields(where, x || {}, n[k], NAMES[k] + ': '); }
+        add(where, prefix + (NAMES[k] || k), show_(x), show_(y), function () { if (x === undefined) delete n[k]; else n[k] = clone(x); });
+      });
+    }
+    b.cards.forEach(function (c) {
+      var where = c.title || 'Untitled card';
+      if (!A[c.id]) add(where, 'New card', '—', where, function () { b.cards.splice(b.cards.indexOf(c), 1); });
+      else fields(where, A[c.id], c, '');
+    });
+    a.cards.forEach(function (c, i) {
+      if (!B[c.id]) add(c.title || 'Untitled card', 'Card deleted', c.title || '', '—', function () {
+        b.cards.splice(i, 0, clone(c)); b.archive = (b.archive || []).filter(function (e) { return e.card.id !== c.id; }); });
+    });
+    var order = function (d, other) { return d.cards.filter(function (c) { return other[c.id]; }).map(function (c) { return c.id; }); };
+    var oa = order(a, B), ob = order(b, A);
+    if (oa.join() !== ob.join()) add('Home page', 'Card order', oa.map(function (i) { return A[i].title; }).join('\n'), ob.map(function (i) { return B[i].title; }).join('\n'), function () {
+      var m = byId(b), sorted = a.cards.filter(function (c) { return m[c.id]; }).map(function (c) { return m[c.id]; });
+      b.cards = sorted.concat(b.cards.filter(function (c) { return !A[c.id]; })); });
+    var labels = function (t) { return (t || []).map(function (x) { return x.label; }).join('\n'); };
+    if (!same(a.tabs, b.tabs)) add('Home page', 'Tabs', labels(a.tabs), labels(b.tabs), null);
+    if (!same(a.heading, b.heading)) add('Home page', 'Heading above the tabs', show_(a.heading), show_(b.heading), function () { b.heading = a.heading; });
+    var po = a.overrides || {}, pn = b.overrides || {};
+    Object.keys(Object.assign({}, po, pn)).forEach(function (page) {
+      var x = po[page] || {}, y = pn[page] || {};
+      Object.keys(y).forEach(function (k) {
+        if (same(x[k], y[k])) return;
+        var txt = function (v) { return v ? [v.t, v.href, v.src, v.alt].filter(Boolean).join('\n') : '(original)'; };
+        add(page === 'index' ? 'Home page' : page.charAt(0).toUpperCase() + page.slice(1) + ' page', 'Text / image / link', txt(x[k]), txt(y[k]), null);
+      });
+    });
+    return out;
+  }
+  function diffLine(cls, text, other) {   // marks the part that actually differs
+    var el = h('div', 'ed-diff__line ed-diff__' + cls), s = 0, e = 0, max = Math.min(text.length, other.length);
+    while (s < max && text[s] === other[s]) s++;
+    while (e < max - s && text[text.length - 1 - e] === other[other.length - 1 - e]) e++;
+    while (s && /\S/.test(text[s - 1])) s--; while (e && /\S/.test(text[text.length - e])) e--;
+    el.appendChild(document.createTextNode((cls === 'old' ? '− ' : '+ ') + text.slice(0, s)));
+    el.appendChild(h('mark', '', text.slice(s, text.length - e))); el.appendChild(document.createTextNode(text.slice(text.length - e)));
+    return el;
+  }
+  function review(o) {   // o = { saved(), draft(), save(), reverted() }
+    if (document.querySelector('.ed-review')) return;
+    var ov = h('div', 'ed-ov ed-review'), box = h('div', 'ed-dlg'), head = h('div', 'ed-dlg__head'), body = h('div', 'ed-dlg__body'), foot = h('div', 'ed-dlg__foot');
+    var title = h('strong', 'ed-dlg__title'); head.appendChild(title); box.appendChild(head); box.appendChild(body); box.appendChild(foot); ov.appendChild(box);
+    var ok = h('button', 'admin-btn ed-small', 'Save these changes'), no = h('button', 'admin-btn admin-btn--ghost ed-small', 'Keep editing'); ok.type = no.type = 'button';
+    function close() { ov.remove(); document.removeEventListener('keydown', key, true); }
+    function key(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
+    ok.onclick = function () { close(); o.save(); }; no.onclick = close; foot.appendChild(h('span', 'ed-spacer')); foot.appendChild(ok); foot.appendChild(no);
+    document.addEventListener('keydown', key, true);
+    function draw() {
+      var list = listChanges(o.saved(), o.draft()), last = '';
+      title.textContent = list.length ? list.length + ' unsaved change' + (list.length > 1 ? 's' : '') : 'No unsaved changes';
+      body.textContent = ''; ok.disabled = !list.length;
+      list.forEach(function (c) {
+        if (c.where !== last) body.appendChild(h('h3', 'ed-diff__where', last = c.where));
+        var item = h('div', 'ed-diff'), top = h('div', 'ed-diff__top'); top.appendChild(h('strong', '', c.what));
+        if (c.undo && o.reverted) { var u = h('button', 'admin-btn admin-btn--ghost ed-small', '↶ Undo this'); u.type = 'button'; u.onclick = function () { c.undo(); o.reverted(); draw(); }; top.appendChild(u); }
+        item.appendChild(top); item.appendChild(diffLine('old', c.before, c.after)); item.appendChild(diffLine('new', c.after, c.before)); body.appendChild(item);
+      });
+    }
+    document.body.appendChild(ov); draw();
+  }
+  function reviewHome() {
+    review({ saved: function () { return saved; }, draft: function () { return draft; }, save: save,
+      reverted: function () { dirty = JSON.stringify(draft) !== JSON.stringify(saved); histPush(); closeDlg(); rerender(); syncBar(); } });
+  }
+
   /* ---------- big centered editor dialogs ---------- */
   var dlg = null, dlgSave = null;
   var cardEd = null, pvT, stageEl = null, previewing = false, showFull = false;
@@ -312,7 +404,7 @@
   function footBtns(d, extra) {
     if (extra) extra(d.foot);
     d.foot.appendChild(h('span', 'ed-spacer'));
-    var s = h('button', 'admin-btn ed-small ed-save', 'Save changes'); s.type = 'button'; s.onclick = function () { save(); }; d.foot.appendChild(s); dlgSave = s; syncBar();
+    var s = h('button', 'admin-btn ed-small ed-save', 'Save changes'); s.type = 'button'; s.onclick = reviewHome; d.foot.appendChild(s); dlgSave = s; syncBar();
     var done = h('button', 'admin-btn admin-btn--ghost ed-small', 'Done'); done.type = 'button'; done.onclick = closeDlg; d.foot.appendChild(done);
   }
   function grid(parent) { var g = h('div', 'ed-grid'); parent.appendChild(g); return g; }
@@ -516,7 +608,7 @@
         window.PortfolioCards.closeModal();
         if (!stageEl) { stageEl = h('div', 'ed-stage'); document.body.appendChild(stageEl); }
         var el = PF.buildCard(c); el.classList.add('is-visible'); el.draggable = false; var gr = h('div', 'card-grid ed-stage__grid'); gr.appendChild(el);
-        stageEl.textContent = ''; stageEl.appendChild(h('div', 'ed-stage__label', 'How this card looks on your page (type on the right)')); stageEl.appendChild(gr);
+        var restore = keepImages(stageEl.querySelectorAll('img'), function () { return gr.querySelectorAll('img'); }); restore(); stageEl.textContent = ''; stageEl.appendChild(h('div', 'ed-stage__label', 'How this card looks on your page (type on the right)')); stageEl.appendChild(gr);
       } else { if (stageEl) { stageEl.remove(); stageEl = null; } window.PortfolioCards.openModal(PF.buildCard(c)); }
     }
     cardEd = { mode: mode, go: function (tab, label) {
@@ -580,7 +672,7 @@
     btn('Password', openPassword);
     btn('↶ Undo', function () { histGo(-1); }); btn('↷ Redo', function () { histGo(1); });
     btn('👁 Preview as visitor', function () { setPreview(true); }, '');
-    barSave = btn('Save changes', save, 'ed-save'); btn('Discard', discard); btn('Exit', exit);
+    barSave = btn('Save changes', reviewHome, 'ed-save'); btn('Discard', discard); btn('Exit', exit);
     btn('Log out', function () { if (dirty && !confirm('Unsaved changes will be lost. Log out?')) return; window.PortfolioAdmin.logout(); });
     document.body.appendChild(bar);
   }
@@ -622,12 +714,16 @@
   }
 
   /* ---------- public ---------- */
+  var entering = false;
   window.PortfolioEditor = {
     enter: function (state, apiFn) {
-      if (document.body.classList.contains('is-editing')) return;
-      api = apiFn;
-      var src = PF.content ? Promise.resolve(PF.content)
-        : fetch('/seed/content.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('seed/content.json missing (' + r.status + ')'); return r.json(); });
+      if (document.body.classList.contains('is-editing') || entering) return;
+      entering = true; api = apiFn;
+      // Wait for the saved content. Starting before it arrives would edit the ORIGINAL cards and overwrite your changes on Save.
+      var src = Promise.resolve(window.__portfolioReady).then(function () {
+        if (PF.failed) throw new Error('could not load your saved content. Reload the page and try again');
+        return PF.content || fetch('/seed/content.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('seed/content.json missing (' + r.status + ')'); return r.json(); });
+      });
       src.then(function (c) {
         if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards) || !c.cards.length) throw new Error('no cards found in the starting content');
         draft = splitYouTube(clone(c)); saved = clone(draft); histInit(); document.addEventListener('keydown', undoKey); contentVer = PF.version != null ? PF.version : null;
@@ -637,8 +733,8 @@
         if (!PF.content) toast('First save will copy your current site into the database.');
         returnToPlace();
         var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, new URLSearchParams(location.search).get('tab') || 'page');
-      }).catch(function (e) { toast('Edit mode failed: ' + (e && e.message || e), true); });
+      }).catch(function (e) { entering = false; toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
-    exit: exit, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
+    exit: exit, review: review, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
   };
 })();

@@ -171,3 +171,12 @@ html:has(body.is-editing), html:has(body.is-editing-page), .is-editing *, .is-ed
 .ed-hlwrap.on .ed-hlback { display: block; }
 .ed-hlwrap.on textarea { position: relative; color: transparent !important; }
 .ed-hlback mark { color: var(--color-accent); background: rgba(127, 255, 0, .14); border-radius: 3px; }
+
+/* Changes review before saving */
+.ed-ov.ed-review { z-index: 2600; }
+.ed-diff__where { margin: 14px 0 6px; color: var(--color-accent); font-size: .95rem; }
+.ed-diff { margin-bottom: 10px; padding: 10px; border: 1px solid var(--color-border); border-radius: 10px; }
+.ed-diff__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; font-size: .82rem; }
+.ed-diff__line { padding: 4px 8px; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .85rem; line-height: 1.5; }
+.ed-diff__old { background: rgba(255, 80, 80, .1); } .ed-diff__new { background: rgba(127, 255, 0, .08); margin-top: 4px; }
+.ed-diff__line mark { color: inherit; border-radius: 2px; background: rgba(127, 255, 0, .3); } .ed-diff__old mark { background: rgba(255, 80, 80, .35); }
