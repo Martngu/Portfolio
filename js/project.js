@@ -233,7 +233,7 @@
     crumbs([{ label: 'Home', href: '/' }, { label: 'Not found' }]);
   }
 
-  var P = window.PortfolioProject = { editing: false, content: null, card: null, show: show, header: header, isClip: isClip, clip: clip, look: look, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug, rich: rich, headings: headings, placeBack: placeBack, backPos: backPos, BACK: BACK };
+  var P = window.PortfolioProject = { editing: false, content: null, card: null, show: show, header: header, isClip: isClip, clip: clip, look: look, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug, rich: rich, headings: headings, placeAsides: placeAsides, placeBack: placeBack, backPos: backPos, BACK: BACK };
   P.ready = fetch('/api/content').then(function (r) { return r.json(); }).then(function (d) {
     var s = slug(), c = d.content && d.content.cards.filter(function (x) { return x.detail && x.detail.enabled && (x.detail.slug || x.id) === s; })[0];
     P.content = d.content; P.card = c || null; P.version = d.version;

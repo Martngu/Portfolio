@@ -189,3 +189,8 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 - [x] Edit bar bigger; Edit/More are two card tabs on top of it. Owner likes it readable: do not shrink it again.
 - [x] Swing it uses assets/images/swing-it-card.webp (also replaces R38 open item).
 - [x] Photoshop: card = timeless-card.webp (16:9 crop), popup = timeless-poster.webp (whole poster). Saved content is mapped in functions/api/content.js.
+
+## R41 (build 5.31) — DONE, UNVERIFIED-LIVE
+- [x] Edit bar never changes size or moves (tabs, state text, button labels). Original button size (owner: the first size was right).
+- [x] Undoing / reverting an edit clears "Unsaved changes" (content is compared with the saved version).
+- [x] Team / credits box block; boxes placed beside the top are shown there while editing too.
