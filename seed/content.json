@@ -298,7 +298,7 @@
       "desc": "2D platforming level design made in Tiled with custom tile collision maps and obstacle progression.",
       "tag": "Level Designer",
       "date": "[Date: 2023]",
-      "thumb": "assets/images/swing-it-screenshot.jpg",
+      "thumb": "assets/images/swing-it-card.webp",
       "thumbAlt": "Swing it gameplay screenshot",
       "modal": {
         "title": "Swing it - Tiled & Level design",
@@ -691,7 +691,9 @@
       "desc": "Years of experience using Photoshop for graphic design, asset creation, photo manipulation, and poster compositing.",
       "tag": "Design & Compositing",
       "date": "[Skill]",
-      "thumb": "assets/images/photoshop-poster.webp",
+      "thumb": "assets/images/timeless-card.webp",
+      "media": "image",
+      "popupImage": "assets/images/timeless-poster.webp",
       "thumbAlt": "Photoshop composite artwork poster",
       "modal": {
         "title": "Photoshop",

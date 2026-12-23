@@ -184,3 +184,8 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 - [x] Version number at the far left of the edit bar.
 - [x] Menu under "Edit mode" (hover or ▾): change email, change password, log out.
 - [x] New /api/auth/email; login/forgot/reset check the account email.
+
+## R40 (build 5.30) — DONE, UNVERIFIED-LIVE
+- [x] Edit bar bigger; Edit/More are two card tabs on top of it. Owner likes it readable: do not shrink it again.
+- [x] Swing it uses assets/images/swing-it-card.webp (also replaces R38 open item).
+- [x] Photoshop: card = timeless-card.webp (16:9 crop), popup = timeless-poster.webp (whole poster). Saved content is mapped in functions/api/content.js.

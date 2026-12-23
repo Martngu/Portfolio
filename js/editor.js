@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.29';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.30';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -754,14 +754,14 @@
     if (!site || (r.kind !== 'image' && r.kind !== 'video')) return;
     var list = uses(r.url), el = visible(r.url), can = list.length || pageImage(r.url);
     var where = list.map(placeName).filter(function (x, i, a) { return a.indexOf(x) === i; });
-    it.appendChild(h('div', 'ed-w__where', '📍 ' + (where.length ? where.join(' · ') : can ? 'Built into this page' : el ? 'Part of the site’s design, on this page' : 'Part of the site’s design')));
+    it.appendChild(h('div', 'ed-w__where', '📍 ' + (where.length ? where.join(' · ') : can ? 'Built into this page' : el ? 'Part of the site’s design, on this page' : 'Downloaded, but not shown on the page right now')));
     var row = h('div', 'ed-w__btns');
     if (el) { var s = h('button', 'admin-btn admin-btn--ghost ed-small', 'Show me'); s.type = 'button'; s.onclick = function () { close(); showMe(el); }; row.appendChild(s); }
     if (can) {
       var b = h('button', 'admin-btn ed-small', 'Replace…'); b.type = 'button';
       b.onclick = function () { upload(r.kind === 'video' ? 'video/mp4,video/webm' : 'image/*', function (u) { if (swap(r.url, u)) { toast('Replaced. Press Save to keep it.'); redo(u); } }); };
       row.appendChild(b);
-    } else row.appendChild(h('span', 'ed-w__meta', 'Can only be changed in the code. Ask for it.'));
+    } else if (el) row.appendChild(h('span', 'ed-w__meta', 'Can only be changed in the code. Ask for it.'));
     it.appendChild(row);
   }
   // two tabs on the bar: "Edit" for what you use while working, "More" for the rest. State and Save show in both.
