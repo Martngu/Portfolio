@@ -143,3 +143,6 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 ## R27 (build 5.17) — DONE, UNVERIFIED-LIVE
 - [x] "Read more" badge on cards that have a page.
 - [x] Headings inside text boxes via a Style menu (sizes 1–4, bullet); Heading block has the same 4 sizes.
+
+## R28 (build 5.18) — DONE, UNVERIFIED-LIVE
+- [x] Deleting or moving a block no longer redraws the page (no jumping); other redraws keep the scroll position.

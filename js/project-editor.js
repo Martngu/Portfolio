@@ -159,7 +159,7 @@
       box.textContent = ''; box.classList.add('open');
       TYPES.forEach(function (t) {
         var c = h('button', 'pe-chip', t[1]); c.type = 'button';
-        c.onclick = function () { var nb = { type: t[0] }; if (t[0] === 'imagetext') nb = { type: 'image', layout: 'left', text: '' }; if (t[0] === 'videotext') nb = { type: 'video', layout: 'left', text: '' }; if (t[0] === 'gallery') nb.images = []; if (t[0] === 'list') nb.items = []; blocks().splice(at, 0, nb); touch(); redraw(); };
+        c.onclick = function () { var nb = { type: t[0] }; if (t[0] === 'imagetext') nb = { type: 'image', layout: 'left', text: '' }; if (t[0] === 'videotext') nb = { type: 'video', layout: 'left', text: '' }; if (t[0] === 'gallery') nb.images = []; if (t[0] === 'list') nb.items = []; blocks().splice(typeof at === 'function' ? at() : at, 0, nb); touch(); redraw(); };
         box.appendChild(c);
       });
       var x = h('button', 'pe-chip pe-chip--x', 'Cancel'); x.type = 'button'; x.onclick = redraw; box.appendChild(x);
@@ -206,23 +206,47 @@
     [['role', 'Role'], ['platform', 'Platform'], ['team', 'Team size'], ['duration', 'Duration'], ['programs', 'Programs used']].forEach(function (f) { field(f[1], card.modal, f[0]); });
   }
 
+  // rebuild the page without the screen jumping: hold the height and put the scroll back instantly
   function draw() {
+    var y = window.scrollY, tall = root.offsetHeight; root.style.minHeight = tall + 'px';
+    render();
+    window.scrollTo({ top: y, behavior: 'instant' });
+    clearTimeout(draw.t); draw.t = setTimeout(function () { root.style.minHeight = ''; }, 700);
+  }
+  function render() {
     P.show(card); editLead();
     if (card.detail && card.detail.underConstruction) root.insertBefore(h('div', 'pe-banner', '🚧 Under construction mode is ON — visitors see a placeholder instead of this page. Your content below is kept.'), root.firstChild);
     var body = root.querySelector('.pp-body'); if (!body) { body = h('div', 'pp-body'); root.appendChild(body); }
     body.textContent = ''; body.classList.add('pe-body');
     var redraw = draw2;
-    function draw2() { var y = window.scrollY; draw(); window.scrollTo(0, y); }
+    function draw2() { draw(); }
     body.appendChild(adder(0, redraw));
-    blocks().forEach(function (b, i) {
+    blocks().forEach(function (b) {
+      var at = function () { return blocks().indexOf(b); };
       var wrap = h('section', 'pe-block'), tb = h('div', 'pe-tb');
       tb.appendChild(h('span', 'pe-type', (b.layout === 'left' || b.layout === 'right') ? (b.type === 'video' ? 'Video + text' : 'Image + text') : (TYPES.filter(function (t) { return t[0] === b.type; })[0] || [0, b.type])[1]));
+      // move and delete only touch this block, so nothing else reloads or shifts around
       [['↑', 'Move up', -1], ['↓', 'Move down', 1]].forEach(function (d) {
         var x = h('button', 'ed-tool', d[0]); x.type = 'button'; x.title = d[1];
-        x.onclick = function () { var j = i + d[2]; if (j < 0 || j >= blocks().length) return; blocks().splice(j, 0, blocks().splice(i, 1)[0]); touch(); redraw(); }; tb.appendChild(x);
+        x.onclick = function () {
+          var i = at(), j = i + d[2]; if (j < 0 || j >= blocks().length) return;
+          blocks().splice(j, 0, blocks().splice(i, 1)[0]); touch();
+          var top = x.getBoundingClientRect().top, add = wrap.nextSibling;
+          var before = d[2] < 0 ? wrap.previousSibling.previousSibling : add.nextSibling.nextSibling.nextSibling;
+          body.insertBefore(wrap, before); body.insertBefore(add, before);
+          wrap.querySelectorAll('video').forEach(function (v) { v.play().catch(function () {}); });
+          window.scrollBy({ top: x.getBoundingClientRect().top - top, behavior: 'instant' }); x.focus({ preventScroll: true });
+        };
+        tb.appendChild(x);
       });
-      var del = h('button', 'ed-tool', '✕'); del.type = 'button'; del.title = 'Delete block'; del.onclick = function () { blocks().splice(i, 1); touch(); redraw(); }; tb.appendChild(del);
-      wrap.appendChild(tb); editBlock(b, wrap, redraw); body.appendChild(wrap); body.appendChild(adder(i + 1, redraw));
+      var del = h('button', 'ed-tool', '✕'); del.type = 'button'; del.title = 'Delete block';
+      del.onclick = function () {
+        var i = at(); blocks().splice(i, 1); touch();
+        if (!blocks().length) return redraw();
+        wrap.nextSibling.remove(); wrap.remove(); toast('Block deleted. Undo brings it back.');
+      };
+      tb.appendChild(del);
+      wrap.appendChild(tb); editBlock(b, wrap, redraw); body.appendChild(wrap); body.appendChild(adder(function () { return at() + 1; }, redraw));
     });
     if (!blocks().length) body.insertBefore(h('p', 'pp-text pe-empty', 'This page is empty. Use “+ Add block here” to add a heading, text, images, a YouTube video or a button.'), body.firstChild);
   }
