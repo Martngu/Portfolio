@@ -28,13 +28,21 @@
   }
   function isClip(src) { return /\.(mp4|webm)(\?.*)?$/i.test(src || ''); }
   // your own video file: plays like a GIF (muted, looping) but has a slider and a sound button
-  function clip(src, alt) {
+  function clip(src, alt, speed) {
     var w = h('div', 'pp-clip'), v = h('video'), m = h('button', 'pp-mute');
     v.muted = true; v.autoplay = true; v.loop = true; v.controls = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'metadata'; v.src = src;
     if (alt) v.setAttribute('aria-label', alt);
     function icon() { m.textContent = v.muted ? '🔇' : '🔊'; m.title = v.muted ? 'Turn sound on' : 'Turn sound off'; m.setAttribute('aria-label', m.title); }
     m.type = 'button'; m.onclick = function () { v.muted = !v.muted; if (!v.muted && !v.volume) v.volume = 1; icon(); }; v.addEventListener('volumechange', icon); icon();
-    w.appendChild(v); w.appendChild(m); return w;
+    w.appendChild(v); w.appendChild(m);
+    // speed button: flips between the speed you picked and the original speed
+    var sp = h('button', 'pp-speed'), chosen = 1; sp.type = 'button';
+    function label() { sp.textContent = v.playbackRate + '×'; sp.title = v.playbackRate !== 1 ? 'Play at original speed (1×)' : 'Play at ' + chosen + '×'; sp.setAttribute('aria-label', 'Speed ' + v.playbackRate + '×. ' + sp.title); }
+    function rate(n) { v.defaultPlaybackRate = v.playbackRate = n; label(); }
+    sp.onclick = function () { rate(v.playbackRate !== 1 ? 1 : chosen); };
+    v.addEventListener('ratechange', label);
+    w.setSpeed = function (n) { chosen = Math.min(4, Math.max(0.25, Number(n) || 1)); sp.hidden = chosen === 1; rate(chosen); };
+    w.appendChild(sp); w.setSpeed(speed); return w;
   }
   function ytSrc(id, auto) { return 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0' + (auto ? '&autoplay=1&mute=1&loop=1&playlist=' + id : ''); }
   var BLOCKS = {
@@ -43,7 +51,7 @@
     quote: function (b) { var q = h('blockquote', 'pp-quote', b.text); if (b.cite) q.appendChild(h('cite', '', b.cite)); return q; },
     image: function (b) {
       var f = h('figure', 'pp-fig'), s = safeUrl(b.src); if (!s) return null;
-      if (isClip(s)) f.appendChild(clip(s, b.alt));
+      if (isClip(s)) f.appendChild(clip(s, b.alt, b.speed));
       else { var i = h('img'); i.src = s; i.alt = b.alt || ''; i.loading = 'lazy'; f.appendChild(i); }
       if (b.caption) f.appendChild(h('figcaption', '', b.caption));
       return beside(f, b);

@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.13';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.15';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -289,7 +289,7 @@
     lead: 'description', modal: 'Popup', detail: 'Read more', enabled: 'page on', slug: 'page address', blocks: 'page content', underConstruction: 'under construction', role: 'role', platform: 'platform', team: 'team size', duration: 'duration', programs: 'programs', overview: 'overview', contributions: 'contributions' };
   function show_(v) {
     if (v === true) return 'on'; if (v === false || v == null || v === '') return '—';
-    if (Array.isArray(v)) return v.map(function (x) { return typeof x === 'string' ? x : [x.type, x.label || x.value, x.text, (x.items || []).join(', '), x.url || x.src, x.layout, x.soon ? 'coming soon' : '', x.size ? 'size ' + x.size + '%' : '', x.corners ? x.corners + ' corners' : '', x.gap != null ? 'gap ' + x.gap + 'px' : '', x.valign ? 'text ' + x.valign : '', x.span ? 'row width ' + x.span + '%' : '', x.wide ? 'extra wide' : '', x.autoplay ? 'autoplay' : '', x.hide ? 'hidden' : ''].filter(Boolean).join(' · '); }).join('\n') || '—';
+    if (Array.isArray(v)) return v.map(function (x) { return typeof x === 'string' ? x : [x.type, x.label || x.value, x.text, (x.items || []).join(', '), x.url || x.src, x.layout, x.soon ? 'coming soon' : '', x.size ? 'size ' + x.size + '%' : '', x.corners ? x.corners + ' corners' : '', x.gap != null ? 'gap ' + x.gap + 'px' : '', x.valign ? 'text ' + x.valign : '', x.span ? 'row width ' + x.span + '%' : '', x.wide ? 'extra wide' : '', x.autoplay ? 'autoplay' : '', x.speed ? 'speed ' + x.speed + '×' : '', x.hide ? 'hidden' : ''].filter(Boolean).join(' · '); }).join('\n') || '—';
     return typeof v === 'object' ? JSON.stringify(v) : String(v);
   }
   function same(a, b) { var n = function (v) { return JSON.stringify(v == null || v === false || v === '' || (Array.isArray(v) && !v.length) ? null : v); }; return n(a) === n(b); }

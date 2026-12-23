@@ -130,3 +130,9 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R23 (build 5.13) — DONE, UNVERIFIED-LIVE
 - [x] "Extra wide" replaced by a Row width slider (text column to screen edges). Side text box grows with its text.
+
+## R24 (build 5.14) — DONE, UNVERIFIED-LIVE
+- [x] Default playback speed per uploaded video block (0.5× to 3×).
+
+## R25 (build 5.15) — DONE, UNVERIFIED-LIVE
+- [x] Speed: presets or a typed value (0.25–4); visitors get a button to switch between it and 1×.

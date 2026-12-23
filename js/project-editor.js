@@ -44,14 +44,31 @@
       i.oninput = function () { b[key] = Number(i.value); out.textContent = i.value + unit; apply(); };
       l.appendChild(h('span', 'pe-type', label)); l.appendChild(i); l.appendChild(out); box.appendChild(l);
     }
+    function speedControl() {   // preset buttons, or type any speed from 0.25 to 4
+      var r = h('div', 'pe-row'), all = [], n = h('input', 'pe-speed'); r.appendChild(h('span', 'pe-type', 'Speed:'));
+      function set(v, typing) {
+        if (v && v !== 1) b.speed = v; else delete b.speed;
+        all.forEach(function (x) { x.classList.toggle('admin-btn--ghost', Number(x.dataset.v) !== (b.speed || 1)); });
+        if (!typing) n.value = b.speed || 1;
+        wrap.querySelectorAll('.pp-clip').forEach(function (c) { c.setSpeed(b.speed); }); touch();
+      }
+      [0.5, 1, 1.5, 2, 3].forEach(function (v) {
+        var x = h('button', 'admin-btn ed-small' + ((b.speed || 1) === v ? '' : ' admin-btn--ghost'), v === 1 ? 'Normal' : v + '×'); x.type = 'button'; x.dataset.v = v; x.onclick = function () { set(v); }; all.push(x); r.appendChild(x);
+      });
+      n.type = 'number'; n.min = 0.25; n.max = 4; n.step = 0.05; n.value = b.speed || 1; n.setAttribute('aria-label', 'Your own speed');
+      n.oninput = function () { var v = Number(n.value); if (v >= 0.25 && v <= 4) set(v, true); }; n.onchange = function () { n.value = b.speed || 1; };
+      r.appendChild(h('span', '', 'or your own:')); r.appendChild(n); r.appendChild(h('span', '', '×')); box.appendChild(r);
+    }
     function choice(label, key, opts) {
       var r = h('div', 'pe-row'), all = []; r.appendChild(h('span', 'pe-type', label));
       opts.forEach(function (o) {
         var x = h('button', 'admin-btn ed-small' + ((b[key] || '') === o[0] ? '' : ' admin-btn--ghost'), o[1]); x.type = 'button'; all.push(x); r.appendChild(x);
-        x.onclick = function () { if (o[0]) b[key] = o[0]; else delete b[key]; all.forEach(function (y) { y.classList.toggle('admin-btn--ghost', y !== x); }); apply(); };
+        x.onclick = function () { if (o[0]) b[key] = o[0]; else delete b[key]; all.forEach(function (y) { y.classList.toggle('admin-btn--ghost', y !== x); }); apply();
+          };
       }); box.appendChild(r);
     }
     if (b.span == null && b.wide) b.span = 100; delete b.wide;
+    if (b.type === 'image' && P.isClip(b.src)) speedControl();
     slider('Row width', 'span', 0, 100, 0, '%');   // how far the whole block reaches towards the screen edges
     slider(side ? 'Media size' : 'Size', 'size', 25, side ? 80 : 100, side ? (b.type === 'video' ? 52 : 46) : 100, '%');
     choice('Corners:', 'corners', [['square', 'Square'], ['', 'Rounded'], ['round', 'Extra round']]);
@@ -82,7 +99,7 @@
     if (b.type === 'list') ED.hlBar(area(wrap, 'pe-in pe-text', (b.items || []).join('\n'), 'One bullet per line…', function (v) { b.items = v.split('\n').filter(function (x) { return x.trim(); }); }));
     if (b.type === 'image') {
       var holder = sideLayout(b, wrap, redraw, P.isClip(b.src) ? 'Video' : 'Image');
-      var im = h('img', 'pe-img'); if (P.isClip(b.src)) { var cl = P.clip(b.src, b.alt); cl.classList.add('pp-solo'); holder.appendChild(cl); } else { if (b.src) im.src = b.src; im.classList.add('pp-solo'); holder.appendChild(im); }
+      var im = h('img', 'pe-img'); if (P.isClip(b.src)) { var cl = P.clip(b.src, b.alt, b.speed); cl.classList.add('pp-solo'); holder.appendChild(cl); } else { if (b.src) im.src = b.src; im.classList.add('pp-solo'); holder.appendChild(im); }
       var r = h('div', 'pe-row');
       btn(r, b.src ? 'Replace file' : 'Upload image / GIF / video', function () { ED.upload('image/*,video/mp4,video/webm', function (u) { b.src = u; touch(); redraw(); }); }, '');
       var ui = input(r, 'pe-in pe-small', b.src, 'or paste image / video URL', function (v) { b.src = v; if (!P.isClip(v)) im.src = v; }); ui.onchange = redraw; holder.appendChild(r);
