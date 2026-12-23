@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.24';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.25';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -158,34 +158,61 @@
 
   /* ---------- uploads ---------- */
   // Shrinks big photos in the browser before upload (max 2000px, ~85% quality). GIF/SVG/non-images are sent untouched.
-  function shrink(f) {
+  // Nothing is converted unless you choose it. For JPG / PNG / WebP you see the real sizes first and pick.
+  function webp(img, f, max) {   // a WebP copy, no bigger than "max" on its longest side
+    return new Promise(function (res) {
+      var k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob(function (b) {
+        if (!b || b.type !== 'image/webp') return res(null);   // this browser cannot make WebP
+        b.name = f.name.replace(/\.[^.]*$/, '') + '.webp'; res({ file: b, w: c.width, h: c.height });
+      }, 'image/webp', 0.85);
+    });
+  }
+  function choose(f) {   // resolves with the file to upload, or null when cancelled
     if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return Promise.resolve(f);
     return new Promise(function (res) {
       var img = new Image(), url = URL.createObjectURL(f);
       img.onload = function () {
-        URL.revokeObjectURL(url);
-        var k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
-        if (k === 1 && f.size < 400 * 1024) return res(f);
-        var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        c.toBlob(function (b) {
-          if (!b || b.size >= f.size) return res(f);
-          b.name = f.name.replace(/\.[^.]*$/, '') + '.webp'; res(b);
-        }, 'image/webp', 0.85);
+        var W = img.naturalWidth, H = img.naturalHeight, big = Math.max(W, H) > 2000;
+        Promise.all([webp(img, f, Infinity), big ? webp(img, f, 2000) : null]).then(function (v) { URL.revokeObjectURL(url); ask(f, W, H, big, v[0], v[1], res); });
       };
       img.onerror = function () { URL.revokeObjectURL(url); res(f); };
       img.src = url;
     });
+  }
+  function ask(f, W, H, big, full, small, done) {
+    var ov = h('div', 'ed-ov ed-choose'), box = h('div', 'ed-dlg ed-dlg--small'), head = h('div', 'ed-dlg__head'), body = h('div', 'ed-dlg__body');
+    head.appendChild(h('strong', 'ed-dlg__title', 'How should this picture be uploaded?')); box.appendChild(head); box.appendChild(body); ov.appendChild(box);
+    function finish(file) { ov.remove(); document.removeEventListener('keydown', key, true); done(file); }
+    function key(e) { if (e.key === 'Escape') { e.stopPropagation(); finish(null); } }
+    function option(title, v, file, ok, why) {
+      var b = h('button', 'ed-opt'); b.type = 'button'; b.disabled = !ok;
+      b.appendChild(h('strong', '', title));
+      b.appendChild(h('span', '', v ? v.w + ' × ' + v.h + ' px · ' + sizeText(file.size) + (ok && file !== f && f.size > file.size ? ' · ' + Math.round(100 - file.size / f.size * 100) + '% smaller' : '') + (why ? ' · ' + why : '') : why));
+      if (ok) b.onclick = function () { finish(file); }; body.appendChild(b); return b;
+    }
+    function variant(title, v) { if (!v) return option(title, null, f, false, 'This browser cannot make WebP'); var bigger = v.file.size >= f.size; option(title, v, v.file, true, bigger ? 'not smaller than the original' : ''); }
+    body.appendChild(h('p', 'admin-hint', f.name + '. The file on your computer is not changed.'));
+    var tooBig = f.size > 20 * 1048576;
+    var first = option('Keep original', { w: W, h: H }, f, !tooBig, tooBig ? 'over the 20 MB limit' : 'exactly your file');
+    variant('Convert to WebP, same dimensions', full);
+    if (big) variant('Convert to WebP and shrink', small);
+    var no = h('button', 'admin-btn admin-btn--ghost ed-small', 'Cancel upload'); no.type = 'button'; no.onclick = function () { finish(null); }; body.appendChild(no);
+    document.addEventListener('keydown', key, true); document.body.appendChild(ov); if (!first.disabled) first.focus();
   }
   function upload(accept, cb) {
     var i = h('input'); i.type = 'file'; i.accept = accept;
     i.onchange = function () {
       var f = i.files[0]; if (!f) return;
       var mb = /^video\//.test(f.type) ? 50 : 20; if (f.size > mb * 1048576 && !/^image\/(jpeg|png|webp)$/.test(f.type)) return toast('That file is ' + Math.ceil(f.size / 1048576) + ' MB. The limit is ' + mb + ' MB.', true);
-      toast('Uploading…');
-      shrink(f).then(function (g) {
-        return api('/api/upload?name=' + encodeURIComponent(g.name || f.name), 'POST', undefined, { body: g, type: g.type || 'application/octet-stream' });
-      }).then(function (r) { toast('Uploaded'); cb(r.url); }).catch(function (e) { toast(e.message, true); });
+      choose(f).then(function (g) {
+        if (!g) return;
+        toast('Uploading…');
+        return api('/api/upload?name=' + encodeURIComponent(g.name || f.name), 'POST', undefined, { body: g, type: g.type || 'application/octet-stream' })
+          .then(function (r) { toast('Uploaded'); cb(r.url); });
+      }).catch(function (e) { toast(e.message, true); });
     };
     i.click();
   }

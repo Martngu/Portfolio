@@ -164,3 +164,6 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R34 (build 5.24) — DONE, UNVERIFIED-LIVE
 - [x] Page weight: shows where a file is used, Show me, Replace. Rare buttons moved into a More menu.
+
+## R35 (build 5.25) — DONE, UNVERIFIED-LIVE
+- [x] No silent image conversion: upload asks Keep original / WebP same size / WebP shrunk to 2000px, showing sizes.
