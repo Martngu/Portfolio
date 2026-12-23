@@ -16,7 +16,8 @@
     var set = function (k, v) { if (v === undefined || v === '') el.style.removeProperty(k); else el.style.setProperty(k, v); };
     set('--pp-w', b.size ? b.size + '%' : ''); set('--pp-n', b.size ? String(b.size / 100) : ''); set('--pp-r', b.corners === 'square' ? '0px' : b.corners === 'round' ? '32px' : '');
     set('--pp-gap', b.gap != null ? b.gap + 'px' : ''); set('--pp-align', b.valign === 'center' ? 'center' : b.valign === 'bottom' ? 'flex-end' : '');
-    el.classList.toggle('pp-wide', !!b.wide); return el;
+    var span = b.span != null ? b.span : (b.wide ? 100 : 0);   // 0 = text column, 100 = screen edge to edge
+    set('--pp-span', span ? String(span / 100) : ''); el.classList.toggle('pp-wide', span > 0); return el;
   }
   function beside(node, b) {           // media with text next to it (layout left = media left)
     if (b.layout !== 'left' && b.layout !== 'right') { node.classList.add('pp-solo'); return look(node, b); }

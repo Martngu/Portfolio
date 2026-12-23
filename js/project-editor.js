@@ -51,11 +51,11 @@
         x.onclick = function () { if (o[0]) b[key] = o[0]; else delete b[key]; all.forEach(function (y) { y.classList.toggle('admin-btn--ghost', y !== x); }); apply(); };
       }); box.appendChild(r);
     }
-    slider('Size', 'size', 25, side ? 80 : 100, side ? (b.type === 'video' ? 52 : 46) : 100, '%');
+    if (b.span == null && b.wide) b.span = 100; delete b.wide;
+    slider('Row width', 'span', 0, 100, 0, '%');   // how far the whole block reaches towards the screen edges
+    slider(side ? 'Media size' : 'Size', 'size', 25, side ? 80 : 100, side ? (b.type === 'video' ? 52 : 46) : 100, '%');
     choice('Corners:', 'corners', [['square', 'Square'], ['', 'Rounded'], ['round', 'Extra round']]);
     if (side) { slider('Gap to text', 'gap', 8, 96, 28, 'px'); choice('Text sits:', 'valign', [['', 'Top'], ['center', 'Middle'], ['bottom', 'Bottom']]); }
-    var w = h('label', 'ed-check'), cb = h('input'); cb.type = 'checkbox'; cb.checked = !!b.wide; cb.onchange = function () { b.wide = cb.checked; apply(); };
-    w.appendChild(cb); w.appendChild(document.createTextNode(' Extra wide (wider than the page text, on big screens)')); box.appendChild(w);
     P.look(wrap, b); wrap.appendChild(box);
   }
   function sideLayout(b, wrap, redraw, noun) {

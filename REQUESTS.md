@@ -127,3 +127,6 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R22 (build 5.12) — DONE, UNVERIFIED-LIVE
 - [x] Picture/GIF/video/YouTube blocks: size, corners, gap to text, text position, extra wide.
+
+## R23 (build 5.13) — DONE, UNVERIFIED-LIVE
+- [x] "Extra wide" replaced by a Row width slider (text column to screen edges). Side text box grows with its text.
