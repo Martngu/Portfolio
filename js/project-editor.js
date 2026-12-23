@@ -320,6 +320,7 @@
         card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0];
         document.body.classList.add('is-editing-page'); P.editing = true; ED.frame();
         P.globalBack = function () { return draft.backPos; };
+        ED.setSite({ draft: function () { return draft; }, changed: function () { closeSide(); touch(); draw(); } });
         ED.headings = function () { return P.headings(card.detail.blocks); };
         bar = h('div', 'ed-bar'); var st = h('button', 'ed-bar__state', 'Editing page'); st.type = 'button'; st.id = 'pe-state'; st.onclick = function () { if (dirty) review(false); }; bar.appendChild(st);
         ED.setVer(P.version != null ? P.version : null); var vr = h('span', 'ed-ver'); vr.id = 'pe-ver'; bar.appendChild(vr);
@@ -340,6 +341,7 @@
         btn(bar, '🕘 Changes', function () { review(true); });
         btn(bar, '📊 Page weight', ED.weight);
         btn(bar, 'Exit', leaveEdit);
+        ED.tidy(bar, ['Under construction', 'Changes', 'Page weight', 'Discard']);
         document.body.appendChild(bar); window.addEventListener('beforeunload', guard); sync(); draw();
       });
     },

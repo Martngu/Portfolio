@@ -161,3 +161,6 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R33 (build 5.23) — DONE, UNVERIFIED-LIVE
 - [x] profile and Eliminator preview pictures as WebP (368→95 KB, 1310→124 KB); saved content with old names is mapped to the new files.
+
+## R34 (build 5.24) — DONE, UNVERIFIED-LIVE
+- [x] Page weight: shows where a file is used, Show me, Replace. Rare buttons moved into a More menu.

@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.23';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.24';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -623,6 +623,7 @@
 
   var lastCardTab = 'card';
   /* ---------- "Page weight": what this page downloads, biggest first (only in edit mode) ---------- */
+  var gone = {};   // files you replaced: no longer part of the page
   function sizeText(n) { return n == null ? '?' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function kindOf(u) { return /\.(mp4|webm)(\?|$)/i.test(u) ? 'video' : /\.(png|jpe?g|gif|webp|svg|avif|ico)(\?|$)/i.test(u) ? 'image' : /\.js(\?|$)/i.test(u) ? 'script' : /\.css(\?|$)/i.test(u) ? 'style' : /\.(woff2?|ttf)(\?|$)/i.test(u) || /fonts\./.test(u) ? 'font' : 'other'; }
   function sizeOf(u, perf) {
@@ -633,14 +634,15 @@
       return r.blob().then(function (b) { return b.size; });
     }).catch(function () { return null; });
   }
-  function weight() {
+  function weight(extra) {
     if (document.querySelector('.ed-weight')) return;
     var ov = h('div', 'ed-ov ed-review ed-weight'), box = h('div', 'ed-dlg'), head = h('div', 'ed-dlg__head'), body = h('div', 'ed-dlg__body'), x = h('button', 'ed-tool', '✕'); x.type = 'button'; x.title = 'Close';
     head.appendChild(h('strong', 'ed-dlg__title', '📊 Page weight')); head.appendChild(x); box.appendChild(head); box.appendChild(body); ov.appendChild(box); document.body.appendChild(ov);
     x.onclick = function () { ov.remove(); }; ov.addEventListener('mousedown', function (e) { if (e.target === ov) ov.remove(); });
     body.appendChild(h('p', 'admin-hint', 'Measuring…'));
     var perf = {}, urls = {};
-    performance.getEntriesByType('resource').forEach(function (p) { if (!/\/api\//.test(p.name)) { perf[p.name] = p; urls[p.name] = urls[p.name] || {}; } });
+    performance.getEntriesByType('resource').forEach(function (p) { if (!/\/api\//.test(p.name) && !gone[p.name]) { perf[p.name] = p; urls[p.name] = urls[p.name] || {}; } });
+    if (typeof extra === 'string') urls[full_(extra)] = {};
     document.querySelectorAll('img[src], video[src]').forEach(function (e) {
       var u = e.currentSrc || e.src; if (!/^https?:/.test(u) || e.closest('.ed-weight')) return; var r = urls[u] = urls[u] || {};
       if (e.tagName === 'IMG' && e.naturalWidth) { r.natural = e.naturalWidth; r.shown = Math.max(r.shown || 0, e.clientWidth); }
@@ -665,9 +667,85 @@
         var it = h('div', 'ed-w ed-w--' + r.level), top = h('div', 'ed-w__top'), a = h('a', 'ed-w__name', decodeURIComponent(r.url.split('?')[0].split('/').pop() || r.url));
         a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
         top.appendChild(h('span', '', ['🟢', '🟠', '🔴'][r.level])); top.appendChild(a); top.appendChild(h('span', 'ed-w__meta', r.kind + (r.perf && r.perf.duration ? ' · took ' + (r.perf.duration / 1000).toFixed(1) + 's' : ''))); top.appendChild(h('strong', '', sizeText(r.size)));
-        it.appendChild(top); if (r.tip) it.appendChild(h('div', 'ed-w__tip', r.tip)); body.appendChild(it);
+        it.appendChild(top); if (r.tip) it.appendChild(h('div', 'ed-w__tip', r.tip));
+        weightActions(r, it, function (u) { gone[r.url] = 1; ov.remove(); setTimeout(function () { weight(u); }, 300); }, function () { ov.remove(); });
+        body.appendChild(it);
       });
     });
+  }
+  /* where a file is used, and swapping it for a new one. Each editor sets "site": { draft(), changed() } */
+  var site = null;
+  function setSite(s) { site = s; }
+  function full_(u) { try { return new URL(u, location.origin + '/').href.split('#')[0]; } catch (e) { return u; } }
+  function uses(url) {   // every place in your saved content that points at this file
+    var out = [], want = full_(url);
+    function walk(o, names) {
+      Object.keys(o || {}).forEach(function (k) {
+        var v = o[k], n = names.concat(k);
+        if (typeof v === 'string') { if (/[\/.]/.test(v) && !/\s/.test(v.trim()) && full_(v.trim()) === want) out.push({ obj: o, key: k, path: n }); }
+        else if (v && typeof v === 'object') walk(v, n);
+      });
+    }
+    if (site) walk(site.draft(), []);
+    return out;
+  }
+  function placeName(u) {
+    var p = u.path, d = site.draft();
+    if (p[0] === 'cards' || p[0] === 'archive') {
+      var c = p[0] === 'cards' ? d.cards[p[1]] : (d.archive[p[1]] || {}).card, name = (p[0] === 'archive' ? 'Archived card “' : 'Card “') + ((c && c.title) || 'Untitled') + '”', b = p.indexOf('blocks');
+      if (b > 0) return name + ' → Read more page, block ' + (Number(p[b + 1]) + 1);
+      return name + ' → ' + (u.key === 'thumb' ? 'card picture' : u.key === 'popupImage' ? 'popup picture' : u.key);
+    }
+    if (p[0] === 'overrides') return (p[1] === 'index' ? 'Home' : p[1].charAt(0).toUpperCase() + p[1].slice(1)) + ' page picture';
+    return p.join(' → ');
+  }
+  function onScreen(url) {
+    var want = full_(url);
+    return [].filter.call(document.querySelectorAll('img, video'), function (e) { return !e.closest('.ed-weight') && (full_(e.currentSrc || e.src || '') === want || full_(e.getAttribute('src') || '') === want); });
+  }
+  function visible(url) { return onScreen(url).filter(function (e) { return e.getClientRects().length; })[0]; }
+  function showMe(el) {
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('ed-found'); setTimeout(function () { el.classList.remove('ed-found'); }, 3500);
+  }
+  // pictures written into the page itself (not in your content) are swapped the same way as clicking them
+  function pageImage(url) {
+    var O = window.PortfolioOverrides; if (!O) return null;
+    var el = onScreen(url)[0]; return el ? O.items().filter(function (i) { return i.el === el && i.kind === 'img'; })[0] : null;
+  }
+  function swap(url, next) {
+    var list = uses(url), it = pageImage(url), d = site.draft();
+    list.forEach(function (u) { u.obj[u.key] = next; });
+    if (it) {
+      var O = window.PortfolioOverrides, page = O.page(), o = d.overrides = d.overrides || {}; o[page] = o[page] || {};
+      o[page][it.key] = Object.assign({}, o[page][it.key], { src: next }); O.applyOne(it, o[page][it.key]);
+    }
+    if (!list.length && !it) return false;
+    site.changed(); return true;
+  }
+  function weightActions(r, it, redo, close) {
+    if (!site || (r.kind !== 'image' && r.kind !== 'video')) return;
+    var list = uses(r.url), el = visible(r.url), can = list.length || pageImage(r.url);
+    var where = list.map(placeName).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    it.appendChild(h('div', 'ed-w__where', '📍 ' + (where.length ? where.join(' · ') : can ? 'Built into this page' : el ? 'Part of the site’s design, on this page' : 'Part of the site’s design')));
+    var row = h('div', 'ed-w__btns');
+    if (el) { var s = h('button', 'admin-btn admin-btn--ghost ed-small', 'Show me'); s.type = 'button'; s.onclick = function () { close(); showMe(el); }; row.appendChild(s); }
+    if (can) {
+      var b = h('button', 'admin-btn ed-small', 'Replace…'); b.type = 'button';
+      b.onclick = function () { upload(r.kind === 'video' ? 'video/mp4,video/webm' : 'image/*', function (u) { if (swap(r.url, u)) { toast('Replaced. Press Save to keep it.'); redo(u); } }); };
+      row.appendChild(b);
+    } else row.appendChild(h('span', 'ed-w__meta', 'Can only be changed in the code. Ask for it.'));
+    it.appendChild(row);
+  }
+  // keeps the bar short: the buttons you rarely need move into a "More" menu
+  function tidy(bar, names) {
+    var menu = h('div', 'ed-more'), btn = h('button', 'admin-btn admin-btn--ghost ed-small', '⋯ More'); btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); menu.hidden = true;
+    names.forEach(function (n) { [].slice.call(bar.children).forEach(function (b) { if (b.tagName === 'BUTTON' && b.textContent.indexOf(n) >= 0) menu.appendChild(b); }); });
+    function set(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
+    btn.onclick = function () { set(menu.hidden); };
+    menu.addEventListener('click', function (e) { if (e.target.closest('button')) set(false); });
+    document.addEventListener('mousedown', function (e) { if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+    bar.appendChild(btn); bar.appendChild(menu);
   }
   function onlyTurnedPageOn() {   // is switching a Read more page on the only unsaved change?
     var strip = function (doc) { var d = clone(doc); d.cards.forEach(function (c) { var x = c.detail || {}; c.detail = { blocks: x.blocks || [] }; }); return JSON.stringify(d); };
@@ -883,6 +961,7 @@
     btn('👁 Preview as visitor', function () { setPreview(true); }, '');
     barSave = btn('Save changes', function () { reviewHome(); }, 'ed-save'); btn('Discard', discard); btn('Exit', exit);
     btn('Log out', function () { if (dirty && !confirm('Unsaved changes will be lost. Log out?')) return; window.PortfolioAdmin.logout(); });
+    tidy(bar, ['Page heading', 'Cards:', 'Archive', 'Changes', 'Page weight', 'Password', 'Discard', 'Log out']);
     document.body.appendChild(bar);
   }
   function verText() { return 'v' + BUILD + (contentVer != null ? ' · saved #' + contentVer : ''); }
@@ -935,7 +1014,7 @@
       });
       src.then(function (c) {
         if (!c || !Array.isArray(c.tabs) || !Array.isArray(c.cards) || !c.cards.length) throw new Error('no cards found in the starting content');
-        draft = splitYouTube(clone(c)); saved = clone(draft); histInit(); document.addEventListener('keydown', undoKey); contentVer = PF.version != null ? PF.version : null;
+        setSite({ draft: function () { return draft; }, changed: function () { touch(); rerender(); } }); draft = splitYouTube(clone(c)); saved = clone(draft); histInit(); document.addEventListener('keydown', undoKey); contentVer = PF.version != null ? PF.version : null;
         document.body.classList.add('is-editing'); frame(); buildBar(); syncBar(); rerender(); if (window.PortfolioPageEdit) window.PortfolioPageEdit.attach(draft, touch);
         window.addEventListener('beforeunload', guard); window.addEventListener('pagehide', rememberPlace);
         document.addEventListener('click', blockClicks, true); document.addEventListener('dblclick', blockClicks, true); document.addEventListener('keydown', blockClicks, true);
@@ -944,6 +1023,6 @@
         var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, new URLSearchParams(location.search).get('tab') || 'page');
       }).catch(function (e) { entering = false; toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
-    exit: exit, review: review, place: place, goPlace: goPlace, weight: weight, drawFacts: drawFacts, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
+    exit: exit, review: review, place: place, goPlace: goPlace, weight: weight, setSite: setSite, tidy: tidy, drawFacts: drawFacts, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
   };
 })();
