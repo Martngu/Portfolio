@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.25';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.27';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -176,6 +176,7 @@
       var img = new Image(), url = URL.createObjectURL(f);
       img.onload = function () {
         var W = img.naturalWidth, H = img.naturalHeight, big = Math.max(W, H) > 2000;
+        if (f.type === 'image/webp' && !big && f.size <= 400 * 1024) { URL.revokeObjectURL(url); return res(f); }   // already small WebP: nothing to ask
         Promise.all([webp(img, f, Infinity), big ? webp(img, f, 2000) : null]).then(function (v) { URL.revokeObjectURL(url); ask(f, W, H, big, v[0], v[1], res); });
       };
       img.onerror = function () { URL.revokeObjectURL(url); res(f); };
@@ -197,8 +198,8 @@
     body.appendChild(h('p', 'admin-hint', f.name + '. The file on your computer is not changed.'));
     var tooBig = f.size > 20 * 1048576;
     var first = option('Keep original', { w: W, h: H }, f, !tooBig, tooBig ? 'over the 20 MB limit' : 'exactly your file');
-    variant('Convert to WebP, same dimensions', full);
-    if (big) variant('Convert to WebP and shrink', small);
+    variant(f.type === 'image/webp' ? 'Compress more, same dimensions' : 'Convert to WebP, same dimensions', full);
+    if (big) variant(f.type === 'image/webp' ? 'Shrink' : 'Convert to WebP and shrink', small);
     var no = h('button', 'admin-btn admin-btn--ghost ed-small', 'Cancel upload'); no.type = 'button'; no.onclick = function () { finish(null); }; body.appendChild(no);
     document.addEventListener('keydown', key, true); document.body.appendChild(ov); if (!first.disabled) first.focus();
   }
@@ -763,16 +764,13 @@
     } else row.appendChild(h('span', 'ed-w__meta', 'Can only be changed in the code. Ask for it.'));
     it.appendChild(row);
   }
-  // keeps the bar short: the buttons you rarely need move into a "More" menu
+  // two tabs on the bar: "Edit" for what you use while working, "More" for the rest. State and Save show in both.
   function tidy(bar, names) {
-    var menu = h('div', 'ed-more'), btn = h('button', 'admin-btn admin-btn--ghost ed-small', '⋯ More'); btn.type = 'button'; btn.setAttribute('aria-expanded', 'false'); menu.hidden = true;
-    names.forEach(function (n) { [].slice.call(bar.children).forEach(function (b) { if (b.tagName === 'BUTTON' && b.textContent.indexOf(n) >= 0) menu.appendChild(b); }); });
-    function set(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
-    btn.onclick = function () { set(menu.hidden); };
-    menu.addEventListener('click', function (e) { if (e.target.closest('button')) set(false); });
-    document.addEventListener('mousedown', function (e) { if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) set(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
-    bar.appendChild(btn); bar.appendChild(menu);
+    [].forEach.call(bar.children, function (b) { if (b.tagName === 'BUTTON' && names.some(function (n) { return b.textContent.indexOf(n) >= 0; })) b.setAttribute('data-more', ''); });
+    var row = h('div', 'ed-bartabs'), tabs = []; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Toolbar');
+    function set(more) { bar.classList.toggle('ed-showmore', more); tabs.forEach(function (t, i) { var on = (i === 1) === more; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); }
+    ['Edit', 'More'].forEach(function (label, i) { var t = h('button', 'ed-dtab', label); t.type = 'button'; t.onclick = function () { set(i === 1); }; tabs.push(t); row.appendChild(t); });
+    bar.classList.add('ed-tabbed'); bar.insertBefore(row, bar.firstChild); set(false);
   }
   function onlyTurnedPageOn() {   // is switching a Read more page on the only unsaved change?
     var strip = function (doc) { var d = clone(doc); d.cards.forEach(function (c) { var x = c.detail || {}; c.detail = { blocks: x.blocks || [] }; }); return JSON.stringify(d); };

@@ -4,7 +4,7 @@ import { json, requireAdmin, logChange, getUser, currentVersion } from '../_lib.
 export async function onRequestGet({ request, env }) {
   const row = await env.DB.prepare("SELECT json,updated_at FROM content WHERE key='site'").first();
   // pictures that were converted to smaller WebP files: saved content that still has the old name gets the new one
-  const json_ = row && row.json.replace(/(assets\/images\/(?:profile)\.)jpg/g, '$1webp').replace(/(assets\/images\/eliminator-shmup-preview\.)png/g, '$1webp');
+  const json_ = row && row.json.replace(/(assets\/images\/(?:profile)\.)jpg/g, '$1webp').replace(/(assets\/images\/eliminator-shmup-preview\.)png/g, '$1webp').replace(/assets\/images\/portdo(?: |%20)da(?: |%20)lua(?: |%20)EK\.PNG/g, 'assets/images/portdo-da-lua-ek.webp').replace(/assets\/images\/photoshop-skill\.svg/g, 'assets/images/photoshop-poster.webp');
   let content = row ? JSON.parse(json_) : null, version = null;
   const owner = await getUser(request, env);
   if (content && !owner) {

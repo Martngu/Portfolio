@@ -904,3 +904,6 @@
 /* this card has its own Read more page */
 .card__thumb { position: relative; }
 .card__more { position: absolute; top: 10px; right: 10px; z-index: 3; padding: 5px 11px; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: .02em; background: rgba(0,0,0,.75); border: 1px solid var(--color-accent); color: var(--color-accent); pointer-events: none; }
+
+/* tall poster: show all of it instead of cropping */
+img[src*="photoshop-poster"] { object-fit: contain !important; background: #000; }

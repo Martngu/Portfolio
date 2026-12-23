@@ -167,3 +167,9 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R35 (build 5.25) — DONE, UNVERIFIED-LIVE
 - [x] No silent image conversion: upload asks Keep original / WebP same size / WebP shrunk to 2000px, showing sizes.
+
+## R36 (build 5.26) — DONE, UNVERIFIED-LIVE
+- [x] Edit bar has two tabs, Edit and More (replaces the pop-up More menu).
+
+## R37 (build 5.27) — DONE, UNVERIFIED-LIVE
+- [x] No upload question for already-small WebP. Porto da Lua picture replaced with the downscaled WebP; Photoshop card picture replaced with the Timeless poster.
