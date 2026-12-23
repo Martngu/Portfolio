@@ -124,3 +124,6 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 - [x] Long GIF-style clips: the image block takes MP4/WebM (max 50 MB). Autoplays muted, loops, slider + sound button.
 - [x] YouTube block: optional "Autoplay (muted, loops)".
 - `/media/*` now answers Range requests (needed for seeking / Safari).
+
+## R22 (build 5.12) — DONE, UNVERIFIED-LIVE
+- [x] Picture/GIF/video/YouTube blocks: size, corners, gap to text, text position, extra wide.

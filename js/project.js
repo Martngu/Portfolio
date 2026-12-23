@@ -11,12 +11,19 @@
       if (m) el.appendChild(h('span', 'pp-hl', m[1])); else if (seg) el.appendChild(document.createTextNode(seg));
     }); return el;
   }
+  // size, corners, gap and text position chosen per block (nothing set = the normal look)
+  function look(el, b) {
+    var set = function (k, v) { if (v === undefined || v === '') el.style.removeProperty(k); else el.style.setProperty(k, v); };
+    set('--pp-w', b.size ? b.size + '%' : ''); set('--pp-n', b.size ? String(b.size / 100) : ''); set('--pp-r', b.corners === 'square' ? '0px' : b.corners === 'round' ? '32px' : '');
+    set('--pp-gap', b.gap != null ? b.gap + 'px' : ''); set('--pp-align', b.valign === 'center' ? 'center' : b.valign === 'bottom' ? 'flex-end' : '');
+    el.classList.toggle('pp-wide', !!b.wide); return el;
+  }
   function beside(node, b) {           // media with text next to it (layout left = media left)
-    if (b.layout !== 'left' && b.layout !== 'right') return node;
+    if (b.layout !== 'left' && b.layout !== 'right') { node.classList.add('pp-solo'); return look(node, b); }
     var w = h('div', 'pp-media pp-media--' + b.layout); w.appendChild(node);
     var t = h('div', 'pp-side-text');
     String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) t.appendChild(rich(h('p', 'pp-text'), p.trim())); });
-    w.appendChild(t); return w;
+    w.appendChild(t); return look(w, b);
   }
   function isClip(src) { return /\.(mp4|webm)(\?.*)?$/i.test(src || ''); }
   // your own video file: plays like a GIF (muted, looping) but has a slider and a sound button
@@ -110,7 +117,7 @@
     crumbs([{ label: 'Home', href: '/' }, { label: 'Not found' }]);
   }
 
-  var P = window.PortfolioProject = { editing: false, content: null, card: null, show: show, header: header, isClip: isClip, clip: clip, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug };
+  var P = window.PortfolioProject = { editing: false, content: null, card: null, show: show, header: header, isClip: isClip, clip: clip, look: look, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug };
   P.ready = fetch('/api/content').then(function (r) { return r.json(); }).then(function (d) {
     var s = slug(), c = d.content && d.content.cards.filter(function (x) { return x.detail && x.detail.enabled && (x.detail.slug || x.id) === s; })[0];
     P.content = d.content; P.card = c || null; P.version = d.version;

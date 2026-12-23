@@ -35,12 +35,36 @@
   function blocks() { card.detail.blocks = card.detail.blocks || []; return card.detail.blocks; }
 
   // layout buttons + side text for image and video blocks; returns where the media controls go
+  // sliders and buttons for how a picture / video looks; changes show straight away without restarting the video
+  function lookControls(b, wrap, side) {
+    var box = h('div', 'pe-look');
+    function apply() { P.look(wrap, b); touch(); }
+    function slider(label, key, min, max, def, unit) {
+      var l = h('label', 'pe-slider'), i = h('input'), out = h('span'); i.type = 'range'; i.min = min; i.max = max; i.value = b[key] != null ? b[key] : def; out.textContent = i.value + unit;
+      i.oninput = function () { b[key] = Number(i.value); out.textContent = i.value + unit; apply(); };
+      l.appendChild(h('span', 'pe-type', label)); l.appendChild(i); l.appendChild(out); box.appendChild(l);
+    }
+    function choice(label, key, opts) {
+      var r = h('div', 'pe-row'), all = []; r.appendChild(h('span', 'pe-type', label));
+      opts.forEach(function (o) {
+        var x = h('button', 'admin-btn ed-small' + ((b[key] || '') === o[0] ? '' : ' admin-btn--ghost'), o[1]); x.type = 'button'; all.push(x); r.appendChild(x);
+        x.onclick = function () { if (o[0]) b[key] = o[0]; else delete b[key]; all.forEach(function (y) { y.classList.toggle('admin-btn--ghost', y !== x); }); apply(); };
+      }); box.appendChild(r);
+    }
+    slider('Size', 'size', 25, side ? 80 : 100, side ? (b.type === 'video' ? 52 : 46) : 100, '%');
+    choice('Corners:', 'corners', [['square', 'Square'], ['', 'Rounded'], ['round', 'Extra round']]);
+    if (side) { slider('Gap to text', 'gap', 8, 96, 28, 'px'); choice('Text sits:', 'valign', [['', 'Top'], ['center', 'Middle'], ['bottom', 'Bottom']]); }
+    var w = h('label', 'ed-check'), cb = h('input'); cb.type = 'checkbox'; cb.checked = !!b.wide; cb.onchange = function () { b.wide = cb.checked; apply(); };
+    w.appendChild(cb); w.appendChild(document.createTextNode(' Extra wide (wider than the page text, on big screens)')); box.appendChild(w);
+    P.look(wrap, b); wrap.appendChild(box);
+  }
   function sideLayout(b, wrap, redraw, noun) {
     var lr = h('div', 'pe-row'); lr.appendChild(h('span', 'pe-type', 'Layout:'));
     [['below', noun + ' only'], ['left', noun + ' left · text right'], ['right', 'Text left · ' + noun.toLowerCase() + ' right']].forEach(function (o) {
       var x = h('button', 'admin-btn ed-small ' + ((b.layout || 'below') === o[0] ? '' : 'admin-btn--ghost'), o[1]); x.type = 'button';
-      x.onclick = function () { b.layout = o[0]; touch(); redraw(); }; lr.appendChild(x);
+      x.onclick = function () { b.layout = o[0]; delete b.size; touch(); redraw(); }; lr.appendChild(x);
     }); wrap.appendChild(lr);
+    lookControls(b, wrap, b.layout === 'left' || b.layout === 'right');
     if (b.layout !== 'left' && b.layout !== 'right') return wrap;
     var sp = h('div', 'pe-split pe-split--' + b.layout), li = h('div', 'pe-split__img'), tx = h('div', 'pe-split__text');
     sp.appendChild(li); sp.appendChild(tx); wrap.appendChild(sp);
@@ -58,7 +82,7 @@
     if (b.type === 'list') ED.hlBar(area(wrap, 'pe-in pe-text', (b.items || []).join('\n'), 'One bullet per line…', function (v) { b.items = v.split('\n').filter(function (x) { return x.trim(); }); }));
     if (b.type === 'image') {
       var holder = sideLayout(b, wrap, redraw, P.isClip(b.src) ? 'Video' : 'Image');
-      var im = h('img', 'pe-img'); if (P.isClip(b.src)) holder.appendChild(P.clip(b.src, b.alt)); else { if (b.src) im.src = b.src; holder.appendChild(im); }
+      var im = h('img', 'pe-img'); if (P.isClip(b.src)) { var cl = P.clip(b.src, b.alt); cl.classList.add('pp-solo'); holder.appendChild(cl); } else { if (b.src) im.src = b.src; im.classList.add('pp-solo'); holder.appendChild(im); }
       var r = h('div', 'pe-row');
       btn(r, b.src ? 'Replace file' : 'Upload image / GIF / video', function () { ED.upload('image/*,video/mp4,video/webm', function (u) { b.src = u; touch(); redraw(); }); }, '');
       var ui = input(r, 'pe-in pe-small', b.src, 'or paste image / video URL', function (v) { b.src = v; if (!P.isClip(v)) im.src = v; }); ui.onchange = redraw; holder.appendChild(r);
@@ -80,7 +104,7 @@
       var vi = input(vh, 'pe-in', b.url, 'Paste a YouTube link…', function (v) { b.url = v; }); vi.onchange = redraw;
       var al = h('label', 'ed-check'), ac = h('input'); ac.type = 'checkbox'; ac.checked = !!b.autoplay; ac.onchange = function () { b.autoplay = ac.checked; touch(); redraw(); };
       al.appendChild(ac); al.appendChild(document.createTextNode(' Autoplay (muted, loops)')); vh.appendChild(al);
-      var id = P.ytId(b.url); if (id) { var pv = h('div', 'pp-video'), f = h('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; f.title = 'Video'; pv.appendChild(f); vh.appendChild(pv); }
+      var id = P.ytId(b.url); if (id) { var pv = h('div', 'pp-video pp-solo'), f = h('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; f.title = 'Video'; pv.appendChild(f); vh.appendChild(pv); }
     }
     if (b.type === 'button') {
       var br = h('div', 'pe-row'); input(br, 'pe-in pe-small', b.label, 'Button text', function (v) { b.label = v; }); input(br, 'pe-in pe-small', b.url, 'Link URL', function (v) { b.url = v; }); wrap.appendChild(br);
