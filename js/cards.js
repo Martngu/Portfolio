@@ -163,10 +163,21 @@
 
   /* Rich text: **word** = highlighted word. Everything is HTML-escaped first, so owner text can never inject markup. */
   function escHtml(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  function richHtml(text, programNames) {
-    return String(text).split(/(\*\*[^*]+\*\*)/).map(function (seg) {
-      var m = /^\*\*([^*]+)\*\*$/.exec(seg);
-      if (m) return '<span class="program-highlight">' + escHtml(m[1]) + '</span>';
+  function linkUrl(u) {
+    if (/^[^\s\/:@]+@[^\s\/@]+\.\w+$/.test(u)) return 'mailto:' + u;
+    if (/^[\w-]+(\.[\w-]+)+([\/?#]|$)/.test(u)) return 'https://' + u;
+    return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(u) ? u : '';
+  }
+  function richHtml(text, programNames) {   // **word** = highlighted, [words](address) = link
+    return String(text).split(/(\*\*(?:(?!\*\*).)+\*\*|\[[^\[\]]+\]\((?:[^()\s]|\([^()\s]*\))+(?: same)?\))/).map(function (seg) {
+      var m = /^\*\*(.+)\*\*$/.exec(seg);
+      if (m) return '<span class="program-highlight">' + richHtml(m[1], []) + '</span>';
+      m = /^\[([^\[\]]+)\]\((\S+?)( same)?\)$/.exec(seg);
+      if (m) {
+        var u = linkUrl(m[2]), label = richHtml(m[1], []);
+        if (!u) return label;
+        return '<a class="pp-link' + (m[3] ? '"' : ' pp-link--new" target="_blank" rel="noopener noreferrer"') + ' href="' + escHtml(u).replace(/"/g, '&quot;') + '">' + label + '</a>';
+      }
       var html = escHtml(seg);
       (programNames || []).forEach(function (prog) {
         if (!prog) return;

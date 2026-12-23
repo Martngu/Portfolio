@@ -5,10 +5,23 @@
   function safeUrl(u) { u = String(u || '').trim(); return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(u) ? u : ''; }
   function ytId(v) { var m = String(v || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/); return m ? m[1] : (/^[\w-]{11}$/.test(String(v).trim()) ? String(v).trim() : ''); }
 
-  function rich(el, text) {   // **word** => highlighted span (DOM nodes only, no innerHTML)
-    String(text).split(/(\*\*[^*]+\*\*)/).forEach(function (seg) {
-      var m = /^\*\*([^*]+)\*\*$/.exec(seg);
-      if (m) el.appendChild(h('span', 'pp-hl', m[1])); else if (seg) el.appendChild(document.createTextNode(seg));
+  // **word** => highlighted, [words](address) => link (new tab), [words](address same) => link in this tab. DOM nodes only, no innerHTML
+  function linkUrl(u) {
+    if (/^[^\s\/:@]+@[^\s\/@]+\.\w+$/.test(u)) return 'mailto:' + u;
+    if (/^[\w-]+(\.[\w-]+)+([\/?#]|$)/.test(u)) return 'https://' + u;   // "artstation.com/name"
+    return safeUrl(u);
+  }
+  function rich(el, text) {
+    String(text).split(/(\*\*(?:(?!\*\*).)+\*\*|\[[^\[\]]+\]\((?:[^()\s]|\([^()\s]*\))+(?: same)?\))/).forEach(function (seg) {
+      var m;
+      if ((m = /^\*\*(.+)\*\*$/.exec(seg))) return rich(el.appendChild(h('span', 'pp-hl')), m[1]);
+      if ((m = /^\[([^\[\]]+)\]\((\S+?)( same)?\)$/.exec(seg))) {
+        var u = linkUrl(m[2]); if (!u) return rich(el, m[1]);
+        var a = el.appendChild(h('a', 'pp-link')); a.href = u;
+        if (!m[3]) { a.target = '_blank'; a.rel = 'noopener noreferrer'; a.classList.add('pp-link--new'); }
+        return rich(a, m[1]);
+      }
+      if (seg) el.appendChild(document.createTextNode(seg));
     }); return el;
   }
   // size, corners, gap and text position chosen per block (nothing set = the normal look)
@@ -63,12 +76,12 @@
   var BLOCKS = {
     heading: function (b) { var n = b.level || 2; return h('h' + Math.max(2, n), 'pp-h pp-size' + n, b.text); },
     text: function (b) { return paragraphs(h('div', 'pp-text'), b.text, ''); },
-    quote: function (b) { var q = h('blockquote', 'pp-quote', b.text); if (b.cite) q.appendChild(h('cite', '', b.cite)); return q; },
+    quote: function (b) { var q = rich(h('blockquote', 'pp-quote'), b.text || ''); if (b.cite) q.appendChild(rich(h('cite', ''), b.cite)); return q; },
     image: function (b) {
       var f = h('figure', 'pp-fig'), s = safeUrl(b.src); if (!s) return null;
       if (isClip(s)) f.appendChild(clip(s, b.alt, b.speed));
       else { var i = h('img'); i.src = s; i.alt = b.alt || ''; i.loading = 'lazy'; f.appendChild(i); }
-      if (b.caption) f.appendChild(h('figcaption', '', b.caption));
+      if (b.caption) f.appendChild(rich(h('figcaption', ''), b.caption));
       return beside(f, b);
     },
     gallery: function (b) {

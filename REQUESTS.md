@@ -152,3 +152,6 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R30 (build 5.20) — DONE, UNVERIFIED-LIVE
 - [x] Edit details panel: more spacing; taller description box that remembers its dragged height per page (this browser).
+
+## R31 (build 5.21) — DONE, UNVERIFIED-LIVE
+- [x] Links in text: "Add link" button, [words](address) / [words](address same); underlined, arrow marks new tab. Read more text/lists/quotes/captions and card popup overview/contributions.

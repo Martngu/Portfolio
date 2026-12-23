@@ -196,3 +196,6 @@ body.pe-side .ed-bar { left: calc(50% - 220px); max-width: calc(100vw - 464px); 
 .ed-dlg--split .ed-grid { row-gap: 16px; }
 .ed-dlg--split .ed-grid > button { margin-top: -6px; margin-bottom: 4px; }
 .ed-dlg--split textarea.pe-desc { min-height: 120px; resize: vertical; line-height: 1.6; box-sizing: border-box; }
+.ed-linkbox { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--color-border); border-radius: 10px; }
+.ed-linkbox input[type=text] { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font: inherit; }
+.ed-linkbox label { display: flex; align-items: center; gap: 6px; cursor: pointer; }

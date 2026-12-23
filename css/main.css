@@ -984,3 +984,8 @@ html {
   overflow-y: scroll;
   scrollbar-gutter: stable;
 }
+
+/* links typed inside text */
+.pp-link { color: var(--color-accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.pp-link:hover, .pp-link:focus-visible { text-decoration-thickness: 2px; background: rgba(127, 255, 0, .1); }
+.pp-link--new::after { content: '\2009\2197'; font-size: .8em; display: inline-block; }

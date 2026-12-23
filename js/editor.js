@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.20';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.21';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -224,14 +224,42 @@
       var a = ta.selectionStart, z = ta.selectionEnd; if (a === z) return toast('First select some words in the box', true);
       ta.value = ta.value.slice(0, a) + '**' + ta.value.slice(a, z) + '**' + ta.value.slice(z); ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); ta.setSelectionRange(a, z + 4);
     };
-    row.appendChild(b); row.appendChild(h('span', '', 'or type **word**')); ta.parentNode.insertBefore(row, ta);
+    row.appendChild(b); row.appendChild(linkButton(ta, row)); row.appendChild(h('span', '', 'or type **word**')); ta.parentNode.insertBefore(row, ta);
     return showGreen(ta, names);
+  }
+  function linkButton(ta, row) {   // turns the selected words into [words](address); click inside a link to change or remove it
+    var b = h('button', 'admin-btn admin-btn--ghost ed-small', '🔗 Add link'); b.type = 'button';
+    b.onmousedown = function (e) { e.preventDefault(); };
+    b.onclick = function () {
+      var old = row.querySelector('.ed-linkbox'); if (old) return old.remove();
+      var a = ta.selectionStart, z = ta.selectionEnd, v = ta.value, found = null, m, re = /\[([^\[\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)( same)?\)/g;
+      while ((m = re.exec(v))) if (a >= m.index && z <= m.index + m[0].length) { found = m; a = m.index; z = a + m[0].length; break; }
+      while (!found && z > a && /\s/.test(v[z - 1])) z--;
+      var words = found ? found[1] : v.slice(a, z);
+      if (!words) return toast('First select the words that should become a link', true);
+      if (/[\[\]\n]/.test(words)) return toast('Select words on one line, without [ ] brackets', true);
+      var box = h('div', 'ed-linkbox'), url = h('input'), lab = h('label'), tab = h('input'), ok = h('button', 'admin-btn ed-small', found ? 'Update link' : 'Add link');
+      url.type = 'text'; url.placeholder = 'Paste the address (https://…)'; url.value = found ? found[2] : ''; url.setAttribute('aria-label', 'Link address');
+      tab.type = 'checkbox'; tab.checked = !(found && found[3]); lab.appendChild(tab); lab.appendChild(h('span', '', 'Open in a new tab'));
+      function put(text) { ta.focus(); ta.setRangeText(text, a, z, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); box.remove(); }
+      function add() {
+        var u = url.value.trim().replace(/ /g, '%20');
+        if (!u) return toast('Paste an address first', true);
+        if (/^[a-z][\w+.-]*:/i.test(u) && !/^(https?:\/\/|mailto:)/i.test(u)) return toast('That kind of address is not allowed', true);
+        put('[' + words + '](' + u + (tab.checked ? '' : ' same') + ')');
+      }
+      ok.type = 'button'; ok.onclick = add; url.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } };
+      box.appendChild(url); box.appendChild(lab); box.appendChild(ok);
+      if (found) { var rm = h('button', 'admin-btn admin-btn--ghost ed-small', 'Remove link'); rm.type = 'button'; rm.onclick = function () { put(words); }; box.appendChild(rm); }
+      row.appendChild(box); url.focus();
+    };
+    return b;
   }
   function showGreen(ta, names) {   // a textarea cannot colour words, so a copy of the text is drawn exactly behind it
     var wrap = h('div', 'ed-hlwrap'), back = h('div', 'ed-hlback'); back.setAttribute('aria-hidden', 'true');
     ta.parentNode.insertBefore(wrap, ta); wrap.appendChild(back); wrap.appendChild(ta);
     function paint() {
-      var parts = ['\\*\\*[^*\\n]+\\*\\*'].concat((names ? names() : []).filter(Boolean).map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }));
+      var parts = ['\\[[^\\[\\]\\n]+\\]\\([^\\s]+?(?: same)?\\)', '\\*\\*[^*\\n]+\\*\\*'].concat((names ? names() : []).filter(Boolean).map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }));
       back.textContent = '';
       String(ta.value).split(new RegExp('(' + parts.concat(['^#{1,4} [^\\n]*']).join('|') + ')', 'gim')).forEach(function (seg, i) { if (seg) back.appendChild(i % 2 ? h('mark', '', seg) : document.createTextNode(seg)); });
       back.appendChild(document.createTextNode('\n '));
