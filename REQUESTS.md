@@ -146,3 +146,9 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R28 (build 5.18) — DONE, UNVERIFIED-LIVE
 - [x] Deleting or moving a block no longer redraws the page (no jumping); other redraws keep the scroll position.
+
+## R29 (build 5.19) — DONE, UNVERIFIED-LIVE
+- [x] "Back to <project>" floats at the top left of Read more pages instead of sitting at the bottom.
+
+## R30 (build 5.20) — DONE, UNVERIFIED-LIVE
+- [x] Edit details panel: more spacing; taller description box that remembers its dragged height per page (this browser).

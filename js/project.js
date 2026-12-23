@@ -116,23 +116,28 @@
     if (meta.children.length) head.appendChild(meta);
     return head;
   }
+  // stays at the top left while you scroll (lives on <body> so nothing can push it around)
+  function backButton(c, label) {
+    var old = document.querySelector('.pp-back'); if (old) old.remove();
+    var a = h('a', 'pp-back', '← Back to ' + label); a.href = '/?open=' + encodeURIComponent(c.id); document.body.appendChild(a);
+  }
   function show(c) {
     var root = document.getElementById('project'); root.textContent = '';
     var label = c.title || 'Project';
     document.title = 'About ' + label + ' — Martin Nguyen';
     crumbs([{ label: 'Home', href: '/' }, { label: label, href: '/?open=' + encodeURIComponent(c.id) }, { label: 'About ' + label }]);
     root.appendChild(header(c));
+    backButton(c, label);
     if (c.detail && c.detail.underConstruction && !P.editing) {      // placeholder: the real blocks are kept but not shown
       var uc = h('div', 'pp-uc'), im = h('img'); im.src = '/assets/images/under-construction.png'; im.alt = 'Under construction'; uc.appendChild(im);
       uc.appendChild(h('h2', '', 'This page is under construction')); uc.appendChild(h('p', 'pp-text', 'Check back soon — I’m still working on it.'));
       root.appendChild(uc);
-      var bk = h('a', 'pp-btn pp-btn--ghost', '← Back to ' + label); bk.href = '/?open=' + encodeURIComponent(c.id); root.appendChild(h('div', 'pp-foot')).appendChild(bk); return;
+      return;
     }
     var body = h('div', 'pp-body');
     ((c.detail && c.detail.blocks) || []).forEach(function (b) { var f = BLOCKS[b.type]; var n = f && f(b); if (n) body.appendChild(n); });
     if (!body.children.length) body.appendChild(h('p', 'pp-text', 'More details coming soon.'));
     root.appendChild(body);
-    var back = h('a', 'pp-btn pp-btn--ghost', '← Back to ' + label); back.href = '/?open=' + encodeURIComponent(c.id); root.appendChild(h('div', 'pp-btnrow')).appendChild(back);
   }
 
   function notFound() {

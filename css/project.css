@@ -118,3 +118,8 @@
 /* heading sizes 1–4 */
 .pp-size1 { font-size: 2rem; } .pp-size2 { font-size: 1.55rem; } .pp-size3 { font-size: 1.25rem; } .pp-size4 { font-size: 1.05rem; }
 .pe-style { padding: 7px 10px; border-radius: 999px; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text); font: inherit; font-size: .8rem; cursor: pointer; }
+
+/* floating "Back to ..." button */
+.pp-back { position: fixed; top: calc(var(--nav-height, 64px) + 12px); left: 72px; z-index: 900; max-width: 60vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 9px 16px; border-radius: 999px; font-size: .85rem; font-weight: 600; text-decoration: none; color: var(--color-text); background: rgba(10,10,10,.88); border: 1px solid var(--color-border); }
+.pp-back:hover, .pp-back:focus-visible { border-color: var(--color-accent); color: var(--color-accent); box-shadow: var(--shadow-glow); }
+@media (max-width: 720px) { .pp-back { left: 12px; } }

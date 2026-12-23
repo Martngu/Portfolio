@@ -180,6 +180,13 @@
     old.replaceWith(fresh); editLead();
   }
 
+  // the description box keeps the height you dragged it to, separately for each page (in this browser)
+  function rememberHeight(box, key) {
+    var saved = 0; try { saved = Number(localStorage.getItem(key)); } catch (e) {}
+    box.className = 'pe-desc'; box.style.height = (saved > 80 ? saved : 260) + 'px';
+    if (window.ResizeObserver) new ResizeObserver(function () { if (box.isConnected && box.offsetHeight) try { localStorage.setItem(key, box.offsetHeight); } catch (e) {} }).observe(box);
+  }
+
   /* side panel: card details / page facts, with this page as the live preview */
   var side = null, sideKind = '';
   function closeSide() { if (side) side.remove(); side = null; sideKind = ''; document.body.classList.remove('pe-side'); }
@@ -198,7 +205,7 @@
     card.modal = card.modal || {};
     function field(label, obj, key) {
       var l = h('label', 'admin-field'); l.appendChild(h('span', '', label));
-      var i = h(key === 'desc' ? 'textarea' : 'input'); if (key === 'desc') i.rows = 4; i.value = obj[key] || '';
+      var i = h(key === 'desc' ? 'textarea' : 'input'); if (key === 'desc') rememberHeight(i, 'pe-desc-height:' + card.id); i.value = obj[key] || '';
       i.oninput = function () { obj[key] = i.value; changed(); }; l.appendChild(i); g.appendChild(l); return i;
     }
     field('Title', card, 'title'); field('Card description', card, 'desc'); field('Tag', card, 'tag'); field('Date', card, 'date');
