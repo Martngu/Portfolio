@@ -18,13 +18,25 @@
     String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) t.appendChild(rich(h('p', 'pp-text'), p.trim())); });
     w.appendChild(t); return w;
   }
+  function isClip(src) { return /\.(mp4|webm)(\?.*)?$/i.test(src || ''); }
+  // your own video file: plays like a GIF (muted, looping) but has a slider and a sound button
+  function clip(src, alt) {
+    var w = h('div', 'pp-clip'), v = h('video'), m = h('button', 'pp-mute');
+    v.muted = true; v.autoplay = true; v.loop = true; v.controls = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'metadata'; v.src = src;
+    if (alt) v.setAttribute('aria-label', alt);
+    function icon() { m.textContent = v.muted ? '🔇' : '🔊'; m.title = v.muted ? 'Turn sound on' : 'Turn sound off'; m.setAttribute('aria-label', m.title); }
+    m.type = 'button'; m.onclick = function () { v.muted = !v.muted; if (!v.muted && !v.volume) v.volume = 1; icon(); }; v.addEventListener('volumechange', icon); icon();
+    w.appendChild(v); w.appendChild(m); return w;
+  }
+  function ytSrc(id, auto) { return 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0' + (auto ? '&autoplay=1&mute=1&loop=1&playlist=' + id : ''); }
   var BLOCKS = {
     heading: function (b) { return h(b.level === 3 ? 'h3' : 'h2', 'pp-h', b.text); },
     text: function (b) { var w = h('div', 'pp-text'); String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) w.appendChild(rich(h('p', ''), p.trim())); }); return w; },
     quote: function (b) { var q = h('blockquote', 'pp-quote', b.text); if (b.cite) q.appendChild(h('cite', '', b.cite)); return q; },
     image: function (b) {
       var f = h('figure', 'pp-fig'), s = safeUrl(b.src); if (!s) return null;
-      var i = h('img'); i.src = s; i.alt = b.alt || ''; i.loading = 'lazy'; f.appendChild(i);
+      if (isClip(s)) f.appendChild(clip(s, b.alt));
+      else { var i = h('img'); i.src = s; i.alt = b.alt || ''; i.loading = 'lazy'; f.appendChild(i); }
       if (b.caption) f.appendChild(h('figcaption', '', b.caption));
       return beside(f, b);
     },
@@ -35,8 +47,8 @@
     },
     video: function (b) {
       var id = ytId(b.url); if (!id) return null; var w = h('div', 'pp-video'); var f = h('iframe');
-      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; f.title = b.caption || 'Video'; f.allowFullscreen = true; f.loading = 'lazy';
-      f.setAttribute('allow', 'accelerometer; encrypted-media; picture-in-picture'); w.appendChild(f); return beside(w, b);
+      f.src = ytSrc(id, b.autoplay); f.title = b.caption || 'Video'; f.allowFullscreen = true; f.loading = 'lazy';
+      f.setAttribute('allow', 'accelerometer; autoplay; encrypted-media; picture-in-picture'); w.appendChild(f); return beside(w, b);
     },
     button: function (b) {
       var u = safeUrl(b.url); if (!u) return null; var a = h('a', 'pp-btn', b.label || 'Open'); a.href = u;
@@ -98,7 +110,7 @@
     crumbs([{ label: 'Home', href: '/' }, { label: 'Not found' }]);
   }
 
-  var P = window.PortfolioProject = { editing: false, content: null, card: null, show: show, header: header, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug };
+  var P = window.PortfolioProject = { editing: false, content: null, card: null, show: show, header: header, isClip: isClip, clip: clip, notFound: notFound, h: h, safeUrl: safeUrl, ytId: ytId, blocks: BLOCKS, slug: slug };
   P.ready = fetch('/api/content').then(function (r) { return r.json(); }).then(function (d) {
     var s = slug(), c = d.content && d.content.cards.filter(function (x) { return x.detail && x.detail.enabled && (x.detail.slug || x.id) === s; })[0];
     P.content = d.content; P.card = c || null; P.version = d.version;

@@ -119,3 +119,8 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 - [x] Read more page: "Edit card details" / "Edit page facts" open a side panel on the same page, previewed live.
 - [x] Read more description editable on the page (`detail.lead`, this page only; empty = card description).
 - [x] (5.10) The two buttons are now one "Edit details" button with two tabs in the side panel.
+
+## R21 (build 5.11) — DONE, UNVERIFIED-LIVE
+- [x] Long GIF-style clips: the image block takes MP4/WebM (max 50 MB). Autoplays muted, loops, slider + sound button.
+- [x] YouTube block: optional "Autoplay (muted, loops)".
+- `/media/*` now answers Range requests (needed for seeking / Safari).

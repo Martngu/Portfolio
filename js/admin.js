@@ -2,7 +2,7 @@
    Editor code (js/editor.js) is only downloaded after a successful login + clicking Edit mode. */
 (function () {
   'use strict';
-  var V = '5.10';
+  var V = '5.11';
   var state = { registered: true, loggedIn: false, email: null, needsCode: false };
 
   function api(path, method, body, raw) {

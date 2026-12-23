@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.10';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.11';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -180,7 +180,9 @@
   function upload(accept, cb) {
     var i = h('input'); i.type = 'file'; i.accept = accept;
     i.onchange = function () {
-      var f = i.files[0]; if (!f) return; toast('Uploading…');
+      var f = i.files[0]; if (!f) return;
+      var mb = /^video\//.test(f.type) ? 50 : 20; if (f.size > mb * 1048576 && !/^image\/(jpeg|png|webp)$/.test(f.type)) return toast('That file is ' + Math.ceil(f.size / 1048576) + ' MB. The limit is ' + mb + ' MB.', true);
+      toast('Uploading…');
       shrink(f).then(function (g) {
         return api('/api/upload?name=' + encodeURIComponent(g.name || f.name), 'POST', undefined, { body: g, type: g.type || 'application/octet-stream' });
       }).then(function (r) { toast('Uploaded'); cb(r.url); }).catch(function (e) { toast(e.message, true); });

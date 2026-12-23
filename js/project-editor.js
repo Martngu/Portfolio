@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   var P = window.PortfolioProject, ED = window.PortfolioEditor, h = P.h, api, draft, saved, card, dirty = false, bar, barSave, root;
-  var TYPES = [['heading', 'Heading'], ['text', 'Text'], ['image', 'Image'], ['gallery', 'Gallery'], ['video', 'YouTube'], ['button', 'Button'], ['list', 'List'], ['quote', 'Quote'], ['divider', 'Divider']];
-  TYPES.splice(2, 0, ['imagetext', 'Image / GIF + text'], ['videotext', 'YouTube + text']);
+  var TYPES = [['heading', 'Heading'], ['text', 'Text'], ['image', 'Image / GIF / video file'], ['gallery', 'Gallery'], ['video', 'YouTube'], ['button', 'Button'], ['list', 'List'], ['quote', 'Quote'], ['divider', 'Divider']];
+  TYPES.splice(2, 0, ['imagetext', 'Image / GIF / video + text'], ['videotext', 'YouTube + text']);
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function toast(m, bad) { ED.toast(m, bad); }
   var hist = [], hi = 0, hT = null;
@@ -57,11 +57,11 @@
     if (b.type === 'quote') { ED.hlBar(area(wrap, 'pe-in pe-quote', b.text, 'Quote…', function (v) { b.text = v; })); input(wrap, 'pe-in pe-small', b.cite, 'Who said it (optional)', function (v) { b.cite = v; }); }
     if (b.type === 'list') ED.hlBar(area(wrap, 'pe-in pe-text', (b.items || []).join('\n'), 'One bullet per line…', function (v) { b.items = v.split('\n').filter(function (x) { return x.trim(); }); }));
     if (b.type === 'image') {
-      var holder = sideLayout(b, wrap, redraw, 'Image');
-      var im = h('img', 'pe-img'); if (b.src) im.src = b.src; holder.appendChild(im);
+      var holder = sideLayout(b, wrap, redraw, P.isClip(b.src) ? 'Video' : 'Image');
+      var im = h('img', 'pe-img'); if (P.isClip(b.src)) holder.appendChild(P.clip(b.src, b.alt)); else { if (b.src) im.src = b.src; holder.appendChild(im); }
       var r = h('div', 'pe-row');
-      btn(r, b.src ? 'Replace image' : 'Upload image', function () { ED.upload('image/*', function (u) { b.src = u; touch(); redraw(); }); }, '');
-      input(r, 'pe-in pe-small', b.src, 'or paste image URL', function (v) { b.src = v; im.src = v; }); holder.appendChild(r);
+      btn(r, b.src ? 'Replace file' : 'Upload image / GIF / video', function () { ED.upload('image/*,video/mp4,video/webm', function (u) { b.src = u; touch(); redraw(); }); }, '');
+      var ui = input(r, 'pe-in pe-small', b.src, 'or paste image / video URL', function (v) { b.src = v; if (!P.isClip(v)) im.src = v; }); ui.onchange = redraw; holder.appendChild(r);
       input(holder, 'pe-in pe-small', b.caption, 'Caption (optional)', function (v) { b.caption = v; }); input(holder, 'pe-in pe-small', b.alt, 'Alt text (describe the image)', function (v) { b.alt = v; });
     }
     if (b.type === 'gallery') {
@@ -78,6 +78,8 @@
     if (b.type === 'video') {
       var vh = sideLayout(b, wrap, redraw, 'Video');
       var vi = input(vh, 'pe-in', b.url, 'Paste a YouTube link…', function (v) { b.url = v; }); vi.onchange = redraw;
+      var al = h('label', 'ed-check'), ac = h('input'); ac.type = 'checkbox'; ac.checked = !!b.autoplay; ac.onchange = function () { b.autoplay = ac.checked; touch(); redraw(); };
+      al.appendChild(ac); al.appendChild(document.createTextNode(' Autoplay (muted, loops)')); vh.appendChild(al);
       var id = P.ytId(b.url); if (id) { var pv = h('div', 'pp-video'), f = h('iframe'); f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0'; f.title = 'Video'; pv.appendChild(f); vh.appendChild(pv); }
     }
     if (b.type === 'button') {
