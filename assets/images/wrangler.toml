@@ -1,0 +1,13 @@
+name = "portfolio"
+compatibility_date = "2024-11-01"
+pages_build_output_dir = "."
+
+# Create these in the Cloudflare dashboard (see README.md), then paste the real database_id.
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio-db"
+database_id = "cf1f8f21-49cc-4094-b7e1-4d8faa7b022d"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "portfolio-media"
