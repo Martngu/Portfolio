@@ -26,7 +26,15 @@
     if (barSave) { barSave.textContent = dirty ? 'Save changes ●' : 'Saved ✓'; barSave.classList.toggle('ed-dirty', dirty); }
   }
   function btn(parent, label, fn, cls) { var b = h('button', 'admin-btn ' + (cls || 'admin-btn--ghost') + ' ed-small', label); b.type = 'button'; b.onclick = fn; parent.appendChild(b); return b; }
-  function grow(t) { t.style.height = 'auto'; t.style.height = Math.max(60, t.scrollHeight + 2) + 'px'; }
+  function grow(t) { t.style.height = 'auto'; t.style.height = Math.max(t.peMin || 60, t.scrollHeight + 2) + 'px'; t.peAuto = t.offsetHeight; }
+  // big text boxes: grow while you type, re-fit when the width changes, and can be dragged taller (remembered)
+  function roomy(t) {
+    var saved = 0; try { saved = Number(localStorage.getItem('pe-text-height')); } catch (e) {}
+    t.peMin = saved > 120 ? saved : 320;
+    var w = 0;
+    t.addEventListener('mouseup', function () { if (t.peAuto && Math.abs(t.offsetHeight - t.peAuto) > 4) { t.peMin = t.offsetHeight; t.peAuto = t.offsetHeight; try { localStorage.setItem('pe-text-height', t.peMin); } catch (e) {} } });
+    if (window.ResizeObserver) new ResizeObserver(function () { if (t.isConnected && t.clientWidth !== w) { w = t.clientWidth; grow(t); } }).observe(t);
+  }
   function input(parent, cls, value, ph, set) { var i = h('input', cls); i.type = 'text'; i.value = value || ''; i.placeholder = ph || ''; i.oninput = function () { set(i.value); touch(); }; parent.appendChild(i); return i; }
   function area(parent, cls, value, ph, set) {
     var t = h('textarea', cls); t.value = value || ''; t.placeholder = ph || ''; t.rows = 2;
@@ -51,7 +59,7 @@
   }
   function richArea(parent, b) {
     var ta = area(parent, 'pe-in pe-text', b.text, parent.className === 'pe-split__text' ? 'Type the text that sits next to it… (blank line = new paragraph)' : 'Write your text here… (blank line = new paragraph)', function (v) { b.text = v; });
-    ED.hlBar(ta); styleButtons(ta);
+    ED.hlBar(ta); styleButtons(ta); roomy(ta);
   }
   // layout buttons + side text for image and video blocks; returns where the media controls go
   // sliders and buttons for how a picture / video looks; changes show straight away without restarting the video
@@ -87,7 +95,7 @@
       }); box.appendChild(r);
     }
     if (b.span == null && b.wide) b.span = 100; delete b.wide;
-    if (b.type === 'image' && P.isClip(b.src)) speedControl();
+    if (b.type === 'image' && P.isClip(b.src)) { speedControl(); choice('Sound button:', 'sound', [['', 'Only if it has sound'], ['off', 'Never']]); wrap.addEventListener('click', function () { wrap.querySelectorAll('.pp-mute').forEach(function (m) { if (b.sound === 'off') m.hidden = true; }); }); }
     slider('Row width', 'span', 0, 100, 0, '%');   // how far the whole block reaches towards the screen edges
     slider(side ? 'Media size' : 'Size', 'size', 25, side ? 80 : 100, side ? (b.type === 'video' ? 52 : 46) : 100, '%');
     choice('Corners:', 'corners', [['square', 'Square'], ['', 'Rounded'], ['round', 'Extra round']]);
@@ -114,12 +122,30 @@
       SIZES.forEach(function (o) { var op = h('option', '', o[1]); op.value = o[0]; if (Number(o[0]) === (b.level || 2)) op.selected = true; lv.appendChild(op); });
       lv.onchange = function () { b.level = Number(lv.value); touch(); redraw(); }; row.appendChild(lv); wrap.appendChild(row);
     }
-    if (b.type === 'text') richArea(wrap, b);
+    if (b.type === 'text') {
+      var opts = h('div', 'pe-look');
+      function pick(label, key, list, after) {
+        var r = h('div', 'pe-row'), all = []; r.appendChild(h('span', 'pe-type', label));
+        list.forEach(function (o) {
+          var x = h('button', 'admin-btn ed-small' + ((b[key] || '') === o[0] ? '' : ' admin-btn--ghost'), o[1]); x.type = 'button'; all.push(x); r.appendChild(x);
+          x.onclick = function () { if (o[0]) b[key] = o[0]; else delete b[key]; all.forEach(function (y) { y.classList.toggle('admin-btn--ghost', y !== x); }); touch(); if (after) after(); };
+        }); opts.appendChild(r); return r;
+      }
+      pick('Show as:', 'box', [['', 'Plain text'], ['1', 'Box']], function () { if (!b.box) { delete b.side; delete b.boxw; } redraw(); });
+      if (b.box) {
+        pick('Place:', 'side', [['', 'Here in the page'], ['left', 'Beside the top, left'], ['right', 'Beside the top, right']], null);
+        var sl = h('label', 'pe-slider'), r = h('input'), out = h('span'); r.type = 'range'; r.min = 220; r.max = 560; r.step = 10; r.value = b.boxw || 320; out.textContent = r.value + 'px';
+        r.oninput = function () { b.boxw = Number(r.value); out.textContent = r.value + 'px'; touch(); };
+        sl.appendChild(h('span', 'pe-type', 'Box width')); sl.appendChild(r); sl.appendChild(out); opts.appendChild(sl);
+        opts.appendChild(h('span', 'ed-ver', 'Press “Preview as visitor” to see where it lands. On narrow screens it stays here in the page.'));
+      }
+      wrap.appendChild(opts); richArea(wrap, b);
+    }
     if (b.type === 'quote') { ED.hlBar(area(wrap, 'pe-in pe-quote', b.text, 'Quote…', function (v) { b.text = v; })); input(wrap, 'pe-in pe-small', b.cite, 'Who said it (optional)', function (v) { b.cite = v; }); }
     if (b.type === 'list') ED.hlBar(area(wrap, 'pe-in pe-text', (b.items || []).join('\n'), 'One bullet per line…', function (v) { b.items = v.split('\n').filter(function (x) { return x.trim(); }); }));
     if (b.type === 'image') {
       var holder = sideLayout(b, wrap, redraw, P.isClip(b.src) ? 'Video' : 'Image');
-      var im = h('img', 'pe-img'); if (P.isClip(b.src)) { var cl = P.clip(b.src, b.alt, b.speed); cl.classList.add('pp-solo'); holder.appendChild(cl); } else { if (b.src) im.src = b.src; im.classList.add('pp-solo'); holder.appendChild(im); }
+      var im = h('img', 'pe-img'); if (P.isClip(b.src)) { var cl = P.clip(b.src, b.alt, b.speed, b.sound); cl.classList.add('pp-solo'); holder.appendChild(cl); } else { if (b.src) im.src = b.src; im.classList.add('pp-solo'); holder.appendChild(im); }
       var r = h('div', 'pe-row');
       btn(r, b.src ? 'Replace file' : 'Upload image / GIF / video', function () { ED.upload('image/*,video/mp4,video/webm', function (u) { b.src = u; touch(); redraw(); }); }, '');
       var ui = input(r, 'pe-in pe-small', b.src, 'or paste image / video URL', function (v) { b.src = v; if (!P.isClip(v)) im.src = v; }); ui.onchange = redraw; holder.appendChild(r);
@@ -195,13 +221,14 @@
     side = h('div', 'ed-ov ed-ov--split'); var box = h('div', 'ed-dlg ed-dlg--split'), head = h('div', 'ed-dlg__head'), body = h('div', 'ed-dlg__body'), g = h('div', 'ed-grid');
     head.appendChild(h('strong', 'ed-dlg__title', 'Edit details'));
     var tabs = h('div', 'ed-dtabs');
-    [['card', 'Card details'], ['facts', 'Page facts']].forEach(function (t) {
+    [['card', 'Card details'], ['facts', 'Page facts'], ['back', 'Back button' + (card.detail.backPos ? ' *' : '')]].forEach(function (t) {
       var b = h('button', 'ed-dtab' + (t[0] === kind ? ' on' : ''), t[1]); b.type = 'button'; b.onclick = function () { if (t[0] !== sideKind) openSide(t[0]); }; tabs.appendChild(b);
     });
     var x = h('button', 'ed-tool', '✕'); x.type = 'button'; x.title = 'Close'; x.onclick = closeSide; head.appendChild(x);
     box.appendChild(head); box.appendChild(body); body.appendChild(tabs); body.appendChild(g); side.appendChild(box); document.body.appendChild(side); document.body.classList.add('pe-side');
     function changed() { touch(); refreshHead(); }
     if (kind === 'facts') return ED.drawFacts(g, card, changed);
+    if (kind === 'back') return backTab(g);
     card.modal = card.modal || {};
     function field(label, obj, key) {
       var l = h('label', 'admin-field'); l.appendChild(h('span', '', label));
@@ -211,6 +238,25 @@
     field('Title', card, 'title'); field('Card description', card, 'desc'); field('Tag', card, 'tag'); field('Date', card, 'date');
     var pic = field('Picture (URL)', card, 'thumb'); btn(g, 'Upload picture', function () { ED.upload('image/*', function (u) { card.thumb = pic.value = u; changed(); }); }, '');
     [['role', 'Role'], ['platform', 'Platform'], ['team', 'Team size'], ['duration', 'Duration'], ['programs', 'Programs used']].forEach(function (f) { field(f[1], card.modal, f[0]); });
+  }
+
+  function backTab(g) {
+    var own = !!card.detail.backPos, p = P.backPos(card);
+    function full(e) { e.classList.add('ed-full'); g.appendChild(e); return e; }
+    full(h('p', 'admin-hint', own ? '* This page has its own position.' : 'This position is used by every Read more page (except pages with their own).'));
+    var lab = h('label', 'ed-check'), cb = h('input'); cb.type = 'checkbox'; cb.checked = own; lab.appendChild(cb); lab.appendChild(document.createTextNode(' Different on this page only')); full(lab);
+    cb.onchange = function () { if (cb.checked) card.detail.backPos = { x: p.x, y: p.y }; else delete card.detail.backPos; touch(); P.placeBack(card); openSide('back'); };
+    [['From the left', 'x', 12, 500], ['From the top', 'y', 0, 300]].forEach(function (s) {
+      var l = h('label', 'pe-slider'), i = h('input'), out = h('span'); i.type = 'range'; i.min = s[2]; i.max = s[3]; i.value = p[s[1]]; out.textContent = i.value + 'px';
+      i.oninput = function () {
+        var now = P.backPos(card), next = { x: now.x, y: now.y }; next[s[1]] = Number(i.value); out.textContent = i.value + 'px';
+        if (card.detail.backPos) card.detail.backPos = next; else draft.backPos = next;
+        touch(); P.placeBack(card);
+      };
+      l.appendChild(h('span', 'pe-type', s[0])); l.appendChild(i); l.appendChild(out); full(l);
+    });
+    var reset = h('button', 'admin-btn admin-btn--ghost ed-small', own ? 'Reset to the global position' : 'Reset to the default'); reset.type = 'button';
+    reset.onclick = function () { if (own) delete card.detail.backPos; else delete draft.backPos; touch(); P.placeBack(card); openSide('back'); }; full(reset);
   }
 
   // rebuild the page without the screen jumping: hold the height and put the scroll back instantly
@@ -253,7 +299,7 @@
         wrap.nextSibling.remove(); wrap.remove(); toast('Block deleted. Undo brings it back.');
       };
       tb.appendChild(del);
-      wrap.appendChild(tb); editBlock(b, wrap, redraw); body.appendChild(wrap); body.appendChild(adder(function () { return at() + 1; }, redraw));
+      wrap.dataset.bi = at(); wrap.appendChild(tb); editBlock(b, wrap, redraw); body.appendChild(wrap); body.appendChild(adder(function () { return at() + 1; }, redraw));
     });
     if (!blocks().length) body.insertBefore(h('p', 'pp-text pe-empty', 'This page is empty. Use “+ Add block here” to add a heading, text, images, a YouTube video or a button.'), body.firstChild);
   }
@@ -273,12 +319,14 @@
         draft = clone(P.content); saved = clone(P.content); hInit(); document.addEventListener('keydown', hKey);
         card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0];
         document.body.classList.add('is-editing-page'); P.editing = true; ED.frame();
-        bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing page'); st.id = 'pe-state'; bar.appendChild(st);
+        P.globalBack = function () { return draft.backPos; };
+        ED.headings = function () { return P.headings(card.detail.blocks); };
+        bar = h('div', 'ed-bar'); var st = h('button', 'ed-bar__state', 'Editing page'); st.type = 'button'; st.id = 'pe-state'; st.onclick = function () { if (dirty) review(false); }; bar.appendChild(st);
         ED.setVer(P.version != null ? P.version : null); var vr = h('span', 'ed-ver'); vr.id = 'pe-ver'; bar.appendChild(vr);
         var review = function (history) {
           var mine = function () { return draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; };
           ED.review({ history: history, saved: function () { return saved; }, draft: function () { return draft; }, save: save,
-            reverted: function () { closeSide(); card = mine(); card.detail = card.detail || {}; dirty = JSON.stringify(draft) !== JSON.stringify(saved); sync(); draw(); } });
+            reverted: function () { closeSide(); card = mine(); card.detail = card.detail || {}; dirty = JSON.stringify(draft) !== JSON.stringify(saved); clearTimeout(hT); hFlush(); sync(); draw(); } });
         };
         barSave = btn(bar, 'Save changes', function () { review(false); }, 'ed-save');
         btn(bar, 'Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; closeSide(); draft = clone(saved); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; hInit(); dirty = false; sync(); draw(); });
@@ -286,10 +334,11 @@
                 btn(bar, 'Edit details', function () { if (side) closeSide(); else openSide('card'); });
         btn(bar, '↶ Undo', function () { hGo(-1); }); btn(bar, '↷ Redo', function () { hGo(1); });
         var pvb; btn(bar, '👁 Preview as visitor', function () {
-          closeSide(); document.body.classList.add('ed-previewing'); P.editing = false; P.show(card);
-          pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); P.editing = true; draw(); }, save);
+          closeSide(); var at = ED.place(); document.body.classList.add('ed-previewing'); P.editing = false; P.show(card); ED.goPlace(at);
+          pvb = ED.previewBar(function () { var back = ED.place(); pvb.remove(); document.body.classList.remove('ed-previewing'); P.editing = true; draw(); ED.goPlace(back); }, save);
         }, '');
         btn(bar, '🕘 Changes', function () { review(true); });
+        btn(bar, '📊 Page weight', ED.weight);
         btn(bar, 'Exit', leaveEdit);
         document.body.appendChild(bar); window.addEventListener('beforeunload', guard); sync(); draw();
       });

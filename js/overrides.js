@@ -48,9 +48,17 @@
   }
   function apply(map) { items().forEach(function (it) { if (map[it.key]) applyOne(it, map[it.key]); }); }
   window.PortfolioOverrides = { page: page, items: items, apply: apply, applyOne: applyOne, linkText: linkText, safeUrl: safeUrl };
+  function early() {
+    try {
+      var c = JSON.parse(localStorage.getItem('pf-img:' + page()) || '{}');
+      items().forEach(function (it) { if (it.kind === 'img' && c[it.key]) applyOne(it, c[it.key]); });
+    } catch (e) {}
+  }
+  function keep(o) { try { var c = {}; items().forEach(function (it) { if (it.kind === 'img' && o[it.key]) c[it.key] = o[it.key]; }); localStorage.setItem('pf-img:' + page(), JSON.stringify(c)); } catch (e) {} }
   function run() {
+    early();
     fetch('/api/content', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      var o = d && d.content && d.content.overrides && d.content.overrides[page()]; if (o) apply(o);
+      var o = d && d.content && d.content.overrides && d.content.overrides[page()]; if (o) apply(o); keep(o || {});
     }).catch(function () {});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();

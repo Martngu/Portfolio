@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.21';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.23';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -241,15 +241,25 @@
       var box = h('div', 'ed-linkbox'), url = h('input'), lab = h('label'), tab = h('input'), ok = h('button', 'admin-btn ed-small', found ? 'Update link' : 'Add link');
       url.type = 'text'; url.placeholder = 'Paste the address (https://…)'; url.value = found ? found[2] : ''; url.setAttribute('aria-label', 'Link address');
       tab.type = 'checkbox'; tab.checked = !(found && found[3]); lab.appendChild(tab); lab.appendChild(h('span', '', 'Open in a new tab'));
+      var heads = window.PortfolioEditor.headings ? window.PortfolioEditor.headings() : [], jump = null;
+      if (heads.length) {
+        jump = h('select', 'pe-style'); jump.setAttribute('aria-label', 'Link to a heading on this page');
+        var first = h('option', '', '…or jump to a heading on this page'); first.value = ''; jump.appendChild(first);
+        heads.forEach(function (x) { var o = h('option', '', x.text); o.value = '#' + x.id; jump.appendChild(o); });
+        jump.onchange = function () { if (jump.value) { url.value = jump.value; tab.checked = false; } };
+        var match = heads.filter(function (x) { return x.text.toLowerCase().indexOf(words.trim().toLowerCase()) >= 0; })[0];
+        if (!found && match && words.trim().length > 3) { url.value = jump.value = '#' + match.id; tab.checked = false; }
+      }
       function put(text) { ta.focus(); ta.setRangeText(text, a, z, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true })); box.remove(); }
       function add() {
         var u = url.value.trim().replace(/ /g, '%20');
         if (!u) return toast('Paste an address first', true);
+        if (u.charAt(0) === '#') tab.checked = false;
         if (/^[a-z][\w+.-]*:/i.test(u) && !/^(https?:\/\/|mailto:)/i.test(u)) return toast('That kind of address is not allowed', true);
         put('[' + words + '](' + u + (tab.checked ? '' : ' same') + ')');
       }
       ok.type = 'button'; ok.onclick = add; url.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); add(); } };
-      box.appendChild(url); box.appendChild(lab); box.appendChild(ok);
+      box.appendChild(url); if (jump) box.appendChild(jump); box.appendChild(lab); box.appendChild(ok);
       if (found) { var rm = h('button', 'admin-btn admin-btn--ghost ed-small', 'Remove link'); rm.type = 'button'; rm.onclick = function () { put(words); }; box.appendChild(rm); }
       row.appendChild(box); url.focus();
     };
@@ -289,11 +299,32 @@
   }
   function reveal() { var cs = document.querySelectorAll('.card-stagger'); cs.forEach(function (c) { c.classList.add('no-transition', 'is-visible'); }); requestAnimationFrame(function () { requestAnimationFrame(function () { cs.forEach(function (c) { c.classList.remove('no-transition'); }); }); }); }
   var pvBar = null;
+  // "where am I": the block at the top of the screen, so switching preview/edit keeps you there
+  function place() {
+    var out = { y: window.scrollY };
+    [].some.call(document.querySelectorAll('#project [data-bi]'), function (e) {
+      var r = e.getBoundingClientRect(); if (r.bottom <= 100 || e.closest('.pp-aside')) return false;
+      if (window.scrollY > 150) { out.bi = e.dataset.bi; out.f = (100 - r.top) / (r.height || 1); } return true;
+    });
+    return out;
+  }
+  function goPlace(p) {
+    var moved = false, stop = function () { moved = true; };
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (t) { window.addEventListener(t, stop, { once: true, capture: true, passive: true }); });
+    function go() {
+      if (moved) return;
+      var e = p.bi != null && document.querySelector('#project [data-bi="' + p.bi + '"]'), y = p.y;
+      if (e) { var r = e.getBoundingClientRect(); y = window.scrollY + r.top + p.f * r.height - 100; }
+      window.scrollTo({ top: y, behavior: 'instant' });
+    }
+    go(); [80, 300, 800].forEach(function (ms) { setTimeout(go, ms); });   // again once pictures and text boxes have their size
+  }
   function setPreview(on) {
-    previewing = on; document.body.classList.toggle('ed-previewing', on);
+    var at = place(); previewing = on; document.body.classList.toggle('ed-previewing', on);
     if (window.PortfolioPageEdit && window.PortfolioPageEdit.pause) window.PortfolioPageEdit.pause(on);
     if (on) { closeDlg(); PF.renderAll(draft, activeTab(), false); window.PortfolioCards.reinit(); reveal(); pvBar = previewBar(function () { setPreview(false); }, save); }
     else { if (pvBar) pvBar.remove(); rerender(); }
+    goPlace(at);
   }
 
   /* ---------- undo / redo (Ctrl+Z / Ctrl+Y) ---------- */
@@ -314,7 +345,7 @@
 
   /* ---------- "Changes" review: what is different from the last save ---------- */
   var NAMES = { title: 'Title', desc: 'Short description', tag: 'Tag', date: 'Date', thumb: 'Card picture', thumbAlt: 'Picture alt text', comingSoon: 'Blur / coming soon', hidden: 'Hidden', youtube: 'Video', youtubeSoon: 'Video coming soon', buttons: 'Buttons', tab: 'Tab', facts: 'Page facts', media: 'Popup shows', popupImage: 'Popup picture', style: 'Style',
-    lead: 'description', modal: 'Popup', detail: 'Read more', enabled: 'page on', slug: 'page address', blocks: 'page content', underConstruction: 'under construction', role: 'role', platform: 'platform', team: 'team size', duration: 'duration', programs: 'programs', overview: 'overview', contributions: 'contributions' };
+    lead: 'description', backPos: 'back button position', modal: 'Popup', detail: 'Read more', enabled: 'page on', slug: 'page address', blocks: 'page content', underConstruction: 'under construction', role: 'role', platform: 'platform', team: 'team size', duration: 'duration', programs: 'programs', overview: 'overview', contributions: 'contributions' };
   function show_(v) {
     if (v === true) return 'on'; if (v === false || v == null || v === '') return '—';
     if (Array.isArray(v)) return v.map(function (x) { return typeof x === 'string' ? x : [x.type, x.label || x.value, x.text, (x.items || []).join(', '), x.url || x.src, x.layout, x.soon ? 'coming soon' : '', x.size ? 'size ' + x.size + '%' : '', x.corners ? x.corners + ' corners' : '', x.gap != null ? 'gap ' + x.gap + 'px' : '', x.valign ? 'text ' + x.valign : '', x.span ? 'row width ' + x.span + '%' : '', x.wide ? 'extra wide' : '', x.autoplay ? 'autoplay' : '', x.speed ? 'speed ' + x.speed + '×' : '', x.hide ? 'hidden' : ''].filter(Boolean).join(' · '); }).join('\n') || '—';
@@ -327,6 +358,7 @@
     function fields(where, o, n, prefix) {
       Object.keys(Object.assign({}, o, n)).forEach(function (k) {
         var x = o[k], y = n[k]; if (same(x, y)) return;
+        if (k === 'blocks' && prefix) return blockChanges(out, where, n, x || [], y || []);
         if (!prefix && (k === 'modal' || k === 'detail')) { n[k] = y || {}; return fields(where, x || {}, n[k], NAMES[k] + ': '); }
         add(where, prefix + (NAMES[k] || k), show_(x), show_(y), function () { if (x === undefined) delete n[k]; else n[k] = clone(x); });
       });
@@ -347,6 +379,7 @@
       b.cards = sorted.concat(b.cards.filter(function (c) { return !A[c.id]; })); });
     var labels = function (t) { return (t || []).map(function (x) { return x.label; }).join('\n'); };
     if (!same(a.tabs, b.tabs)) add('Home page', 'Tabs', labels(a.tabs), labels(b.tabs), null);
+    if (!same(a.backPos, b.backPos)) add('All Read more pages', 'Back button position', show_(a.backPos), show_(b.backPos), function () { if (a.backPos) b.backPos = clone(a.backPos); else delete b.backPos; });
     if (!same(a.heading, b.heading)) add('Home page', 'Heading above the tabs', show_(a.heading), show_(b.heading), function () { b.heading = a.heading; });
     var po = a.overrides || {}, pn = b.overrides || {};
     Object.keys(Object.assign({}, po, pn)).forEach(function (page) {
@@ -359,12 +392,80 @@
     });
     return out;
   }
-  function diffLine(cls, text, other) {   // marks the part that actually differs
-    var el = h('div', 'ed-diff__line ed-diff__' + cls), s = 0, e = 0, max = Math.min(text.length, other.length);
+  // ---- page content: compare block by block and paragraph by paragraph, so each edit can be kept or undone on its own ----
+  var BLOCK_NAMES = { heading: 'Heading', text: 'Text', image: 'Image / video', gallery: 'Gallery', video: 'YouTube', button: 'Button', list: 'List', quote: 'Quote', divider: 'Divider' };
+  var KEY_NAMES = { text: 'text', src: 'file', size: 'size', span: 'row width', gap: 'gap to text', corners: 'corners', valign: 'text position', speed: 'speed', layout: 'layout', caption: 'caption', alt: 'alt text', sound: 'sound button', box: 'box', side: 'box place', boxw: 'box width', level: 'heading size', items: 'bullets', images: 'pictures', url: 'link', label: 'button text', autoplay: 'autoplay', cite: 'who said it', download: 'download' };
+  function words(t) { return String(t || '').toLowerCase().split(/\W+/).filter(Boolean); }
+  function likeness(a, b) {
+    if (a.type !== b.type) return 0;
+    if (JSON.stringify(a) === JSON.stringify(b)) return 100;
+    var score = 0;
+    if ((a.src && a.src === b.src) || (a.url && a.url === b.url)) score += 10;
+    var x = words(a.text), y = words(b.text);
+    if (x.length && y.length) { var has = {}; x.forEach(function (w) { has[w] = 1; }); score += 8 * y.filter(function (w) { return has[w]; }).length / Math.max(x.length, y.length); }
+    return score;
+  }
+  function paras(t) { return String(t || '').split(/\n\s*\n/).filter(function (p) { return p.trim(); }); }
+  function hunks(a, b) {   // [{same:'…'}] or [{old:[…], new:[…]}]
+    var n = a.length, m = b.length, L = [], i, j, out = [], cur = null;
+    for (i = n; i >= 0; i--) { L[i] = []; for (j = m; j >= 0; j--) L[i][j] = i === n || j === m ? 0 : a[i].trim() === b[j].trim() ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]); }
+    i = j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && a[i].trim() === b[j].trim()) { out.push({ same: b[j] }); cur = null; i++; j++; continue; }
+      if (!cur) out.push(cur = { old: [], 'new': [] });
+      if (j >= m || (i < n && L[i + 1][j] >= L[i][j + 1])) cur.old.push(a[i++]); else cur['new'].push(b[j++]);
+    }
+    // same number of paragraphs before and after = one choice per paragraph
+    return out.reduce(function (all, x) {
+      if (x.same == null && x.old.length === x['new'].length) return all.concat(x.old.map(function (o, k) { return { old: [o], 'new': [x['new'][k]] }; }));
+      return all.concat([x]);
+    }, []);
+  }
+  function blockLabel(b) { var t = (b.text || b.label || b.caption || b.src || b.url || (b.items || [])[0] || '').split('\n')[0].replace(/^#+\s*/, ''); return (BLOCK_NAMES[b.type] || b.type) + (t ? ' “' + t.replace(/^.*\//, '').slice(0, 40) + '”' : ''); }
+  function blockChanges(out, where, detail, A, B) {
+    var pairs = [], usedA = {}, mate = [];
+    A.forEach(function (a, i) { B.forEach(function (b, j) { var s = likeness(a, b); if (s === 0 && a.type === b.type && i === j) s = 0.5; if (s > 0) pairs.push([s - Math.abs(i - j) / 1000, i, j]); }); });
+    pairs.sort(function (x, y) { return y[0] - x[0]; }).forEach(function (p) { if (!usedA[p[1]] && mate[p[2]] == null) { usedA[p[1]] = 1; mate[p[2]] = p[1]; } });
+    var ops = B.map(function (b, j) { return { n: b, i: mate[j] != null ? mate[j] : null, o: mate[j] != null ? A[mate[j]] : null, picks: {} }; });
+    A.forEach(function (a, i) {   // removed blocks go back after the block that used to be before them
+      if (usedA[i]) return; var at = 0; ops.forEach(function (op, k) { if (op.i != null && op.i < i) at = k + 1; });
+      ops.splice(at, 0, { o: a, i: i, n: null, picks: {} });
+    });
+    var moved = false, last = -1; ops.forEach(function (op) { if (op.o && op.n) { if (op.i < last) moved = true; last = op.i; } });
+    var group = { entries: [] };
+    function add(what, before, after) { var e = { where: where, what: what, before: before, after: after, group: group }; group.entries.push(e); out.push(e); return e; }
+    var order = moved && add('Block order', A.map(blockLabel).join('\n'), B.map(blockLabel).join('\n'));
+    ops.forEach(function (op) {
+      if (!op.o) { op.whole = add('Added: ' + blockLabel(op.n), '—', show_([op.n])); return; }
+      if (!op.n) { op.whole = add('Removed: ' + blockLabel(op.o), show_([op.o]), '—'); return; }
+      Object.keys(Object.assign({}, op.o, op.n)).forEach(function (k) {
+        if (same(op.o[k], op.n[k])) return;
+        var name = blockLabel(op.n) + ' — ' + (KEY_NAMES[k] || k);
+        if (k !== 'text') { op.picks[k] = add(name, show_(op.o[k]), show_(op.n[k])); return; }
+        op.hunks = hunks(paras(op.o.text), paras(op.n.text));
+        op.hunks.forEach(function (x) { if (!x.same) x.entry = add(name, x.old.join('\n\n') || '—', x['new'].join('\n\n') || '—'); });
+        if (!op.hunks.some(function (x) { return x.entry; })) delete op.hunks;
+      });
+    });
+    group.rebuild = function () {
+      var old = function (e) { return e && e.pick === 'old'; };
+      var list = ops.filter(function (op) { return !(op.whole && (op.o ? !old(op.whole) : old(op.whole))); });
+      if (old(order)) list.sort(function (x, y) { return (x.i == null ? 1e6 : x.i) - (y.i == null ? 1e6 : y.i); });
+      detail.blocks = list.map(function (op) {
+        if (!op.n) return clone(op.o);
+        var r = clone(op.n);
+        Object.keys(op.picks).forEach(function (k) { if (old(op.picks[k])) { if (op.o[k] === undefined) delete r[k]; else r[k] = clone(op.o[k]); } });
+        if (op.hunks && op.hunks.some(function (x) { return old(x.entry); })) r.text = op.hunks.reduce(function (all, x) { return all.concat(x.same != null ? [x.same] : old(x.entry) ? x.old : x['new']); }, []).join('\n\n');
+        return r;
+      });
+    };
+  }
+  function diffText(el, text, other) {   // marks the part that actually differs
+    var s = 0, e = 0, max = Math.min(text.length, other.length);
     while (s < max && text[s] === other[s]) s++;
     while (e < max - s && text[text.length - 1 - e] === other[other.length - 1 - e]) e++;
     while (s && /\S/.test(text[s - 1])) s--; while (e && /\S/.test(text[text.length - e])) e--;
-    el.appendChild(document.createTextNode((cls === 'old' ? '− ' : '+ ') + text.slice(0, s)));
+    el.appendChild(document.createTextNode(text.slice(0, s)));
     el.appendChild(h('mark', '', text.slice(s, text.length - e))); el.appendChild(document.createTextNode(text.slice(text.length - e)));
     return el;
   }
@@ -382,24 +483,43 @@
     if (document.querySelector('.ed-review')) return;
     var ov = h('div', 'ed-ov ed-review'), box = h('div', 'ed-dlg'), head = h('div', 'ed-dlg__head'), body = h('div', 'ed-dlg__body'), foot = h('div', 'ed-dlg__foot');
     var title = h('strong', 'ed-dlg__title'); head.appendChild(title); box.appendChild(head); box.appendChild(body); box.appendChild(foot); ov.appendChild(box);
-    var ok = h('button', 'admin-btn ed-small', 'Save these changes'), no = h('button', 'admin-btn admin-btn--ghost ed-small', 'Keep editing'); ok.type = no.type = 'button';
+    var ok = h('button', 'admin-btn ed-small', 'Save these changes'), use = h('button', 'admin-btn admin-btn--ghost ed-small', 'Apply choices, don’t save yet'), no = h('button', 'admin-btn admin-btn--ghost ed-small', 'Keep editing'); ok.type = use.type = no.type = 'button';
+    var list = listChanges(o.saved(), o.draft());
     function close() { ov.remove(); document.removeEventListener('keydown', key, true); }
     function key(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
-    ok.onclick = function () { close(); o.save(); }; no.onclick = close; foot.appendChild(h('span', 'ed-spacer')); foot.appendChild(ok); foot.appendChild(no);
-    document.addEventListener('keydown', key, true);
-    function draw() {
-      var list = listChanges(o.saved(), o.draft()), last = '', keep = body.querySelector('.ed-hist');
-      title.textContent = list.length ? list.length + ' unsaved change' + (list.length > 1 ? 's' : '') : 'No unsaved changes';
-      body.textContent = ''; ok.disabled = !list.length;
-      list.forEach(function (c) {
-        if (c.where !== last) body.appendChild(h('h3', 'ed-diff__where', last = c.where));
-        var item = h('div', 'ed-diff'), top = h('div', 'ed-diff__top'); top.appendChild(h('strong', '', c.what));
-        if (c.undo && o.reverted) { var u = h('button', 'admin-btn admin-btn--ghost ed-small', '↶ Undo this'); u.type = 'button'; u.onclick = function () { c.undo(); o.reverted(); draw(); }; top.appendChild(u); }
-        item.appendChild(top); item.appendChild(diffLine('old', c.before, c.after)); item.appendChild(diffLine('new', c.after, c.before)); body.appendChild(item);
-      });
-      if (keep) body.appendChild(keep); else history_(body, o.history);
+    function apply() {   // put back the "previous" version of everything you picked
+      var picked = list.filter(function (c) { return c.pick === 'old'; }); if (!picked.length) return;
+      var groups = [];
+      picked.forEach(function (c) { if (c.group && groups.indexOf(c.group) < 0) groups.push(c.group); });
+      groups.forEach(function (g) { g.rebuild(); });
+      picked.forEach(function (c) { if (c.undo) c.undo(); });
+      o.reverted();
     }
-    document.body.appendChild(ov); draw();
+    ok.onclick = function () { apply(); close(); o.save(); }; use.onclick = function () { apply(); close(); }; no.onclick = close;
+    foot.appendChild(h('span', 'ed-spacer')); foot.appendChild(ok); foot.appendChild(use); foot.appendChild(no);
+    document.addEventListener('keydown', key, true);
+    title.textContent = list.length ? list.length + ' unsaved change' + (list.length > 1 ? 's' : '') : 'No unsaved changes';
+    ok.disabled = !list.length; use.hidden = true;
+    if (list.length && o.reverted) body.appendChild(h('p', 'admin-hint', 'Click a side to choose which version to keep. Your current version is selected.'));
+    var last = '';
+    list.forEach(function (c) {
+      if (c.where !== last) body.appendChild(h('h3', 'ed-diff__where', last = c.where));
+      var item = h('div', 'ed-diff'); item.appendChild(h('div', 'ed-diff__top', c.what));
+      var cols = h('div', 'ed-diff__cols'), can = o.reverted && (c.group || c.undo), sides = [];
+      [['old', 'Previous (saved)', c.before, c.after], ['new', 'Current (your edit)', c.after, c.before]].forEach(function (s) {
+        var col = h(can ? 'button' : 'div', 'ed-diff__col' + (s[0] === 'new' ? ' on' : '')); if (can) { col.type = 'button'; col.setAttribute('aria-pressed', String(s[0] === 'new')); }
+        col.appendChild(h('span', 'ed-diff__lab', s[1])); col.appendChild(diffText(h('span', 'ed-diff__line ed-diff__' + s[0]), s[2], s[3]));
+        if (can) col.onclick = function () {
+          if (String(window.getSelection())) return;
+          c.pick = s[0]; sides.forEach(function (x) { x.classList.toggle('on', x === col); x.setAttribute('aria-pressed', String(x === col)); });
+          use.hidden = !list.some(function (x) { return x.pick === 'old'; });
+        };
+        sides.push(col); cols.appendChild(col);
+      });
+      item.appendChild(cols); body.appendChild(item);
+    });
+    history_(body, o.history);
+    document.body.appendChild(ov);
   }
   function reviewHome(history) {
     review({ history: history === true, saved: function () { return saved; }, draft: function () { return draft; }, save: save,
@@ -502,6 +622,53 @@
   }
 
   var lastCardTab = 'card';
+  /* ---------- "Page weight": what this page downloads, biggest first (only in edit mode) ---------- */
+  function sizeText(n) { return n == null ? '?' : n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function kindOf(u) { return /\.(mp4|webm)(\?|$)/i.test(u) ? 'video' : /\.(png|jpe?g|gif|webp|svg|avif|ico)(\?|$)/i.test(u) ? 'image' : /\.js(\?|$)/i.test(u) ? 'script' : /\.css(\?|$)/i.test(u) ? 'style' : /\.(woff2?|ttf)(\?|$)/i.test(u) || /fonts\./.test(u) ? 'font' : 'other'; }
+  function sizeOf(u, perf) {
+    if (u.indexOf(location.origin) !== 0) return Promise.resolve(perf && (perf.decodedBodySize || perf.transferSize) || null);
+    if (perf && perf.decodedBodySize && kindOf(u) !== 'video') return Promise.resolve(perf.decodedBodySize);
+    return fetch(u, { headers: { Range: 'bytes=0-0' }, credentials: 'same-origin' }).then(function (r) {
+      var m = /\/(\d+)$/.exec(r.headers.get('content-range') || ''); if (m) return Number(m[1]);
+      return r.blob().then(function (b) { return b.size; });
+    }).catch(function () { return null; });
+  }
+  function weight() {
+    if (document.querySelector('.ed-weight')) return;
+    var ov = h('div', 'ed-ov ed-review ed-weight'), box = h('div', 'ed-dlg'), head = h('div', 'ed-dlg__head'), body = h('div', 'ed-dlg__body'), x = h('button', 'ed-tool', '✕'); x.type = 'button'; x.title = 'Close';
+    head.appendChild(h('strong', 'ed-dlg__title', '📊 Page weight')); head.appendChild(x); box.appendChild(head); box.appendChild(body); ov.appendChild(box); document.body.appendChild(ov);
+    x.onclick = function () { ov.remove(); }; ov.addEventListener('mousedown', function (e) { if (e.target === ov) ov.remove(); });
+    body.appendChild(h('p', 'admin-hint', 'Measuring…'));
+    var perf = {}, urls = {};
+    performance.getEntriesByType('resource').forEach(function (p) { if (!/\/api\//.test(p.name)) { perf[p.name] = p; urls[p.name] = urls[p.name] || {}; } });
+    document.querySelectorAll('img[src], video[src]').forEach(function (e) {
+      var u = e.currentSrc || e.src; if (!/^https?:/.test(u) || e.closest('.ed-weight')) return; var r = urls[u] = urls[u] || {};
+      if (e.tagName === 'IMG' && e.naturalWidth) { r.natural = e.naturalWidth; r.shown = Math.max(r.shown || 0, e.clientWidth); }
+    });
+    Promise.all(Object.keys(urls).map(function (u) { return sizeOf(u, perf[u]).then(function (n) { return { url: u, size: n, kind: kindOf(u), info: urls[u], perf: perf[u] }; }); })).then(function (rows) {
+      body.textContent = '';
+      var limit = { video: [4, 10], image: [0.2, 0.5] };
+      rows.forEach(function (r) {
+        var l = limit[r.kind] || [0.1, 0.3], mb = (r.size || 0) / 1048576; r.level = mb > l[1] ? 2 : mb > l[0] ? 1 : 0;
+        var tip = [];
+        if (r.level && r.kind === 'image') {
+          if (r.info.natural && r.info.shown && r.info.natural > r.info.shown * 2.2) tip.push('It is ' + r.info.natural + 'px wide but shown at about ' + r.info.shown + 'px. Resize it to about ' + Math.ceil(r.info.shown * 2 / 100) * 100 + 'px.');
+          tip.push(/\.(png|jpe?g)(\?|$)/i.test(r.url) ? 'Save it as WebP (squoosh.app, quality about 80) and upload that.' : /\.gif(\?|$)/i.test(r.url) ? 'Turn the GIF into an MP4, usually many times smaller.' : 'Compress it, then upload it again.');
+        }
+        if (r.level && r.kind === 'video') tip.push('Compress it (HandBrake: 720p or 1080p, web optimised, remove audio if you do not need it) or trim it.');
+        r.tip = tip.join(' ');
+      });
+      rows.sort(function (a, b) { return (b.size || 0) - (a.size || 0); });
+      var total = rows.reduce(function (t, r) { return t + (r.size || 0); }, 0);
+      body.appendChild(h('p', 'admin-hint', 'This page: ' + sizeText(total) + ' in ' + rows.length + ' files. 🔴 heavy · 🟠 could be smaller · 🟢 fine. Videos only download fully once you scroll near them. Open this on each page you want to check.'));
+      rows.forEach(function (r) {
+        var it = h('div', 'ed-w ed-w--' + r.level), top = h('div', 'ed-w__top'), a = h('a', 'ed-w__name', decodeURIComponent(r.url.split('?')[0].split('/').pop() || r.url));
+        a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+        top.appendChild(h('span', '', ['🟢', '🟠', '🔴'][r.level])); top.appendChild(a); top.appendChild(h('span', 'ed-w__meta', r.kind + (r.perf && r.perf.duration ? ' · took ' + (r.perf.duration / 1000).toFixed(1) + 's' : ''))); top.appendChild(h('strong', '', sizeText(r.size)));
+        it.appendChild(top); if (r.tip) it.appendChild(h('div', 'ed-w__tip', r.tip)); body.appendChild(it);
+      });
+    });
+  }
   function onlyTurnedPageOn() {   // is switching a Read more page on the only unsaved change?
     var strip = function (doc) { var d = clone(doc); d.cards.forEach(function (c) { var x = c.detail || {}; c.detail = { blocks: x.blocks || [] }; }); return JSON.stringify(d); };
     var turnedOff = saved.cards.some(function (o) { var n = draft.cards.filter(function (c) { return c.id === o.id; })[0]; return n && o.detail && o.detail.enabled && !(n.detail && n.detail.enabled); });
@@ -703,13 +870,14 @@
   /* ---------- top bar ---------- */
   var barSave;
   function buildBar() {
-    bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing'); st.id = 'ed-state'; bar.appendChild(st);
+    bar = h('div', 'ed-bar'); var st = h('button', 'ed-bar__state', 'Editing'); st.type = 'button'; st.id = 'ed-state'; st.onclick = function () { if (dirty) reviewHome(); }; bar.appendChild(st);
     var vr = h('span', 'ed-ver'); vr.id = 'ed-ver'; bar.appendChild(vr);
     function btn(label, fn, cls) { var b = h('button', 'admin-btn ' + (cls || 'admin-btn--ghost') + ' ed-small', label); b.type = 'button'; b.onclick = fn; bar.appendChild(b); return b; }
     btn('Tabs', openTabs); btn('Archive', openArchive);
     var cv = btn('Cards: Compact', function () { showFull = !showFull; document.body.classList.toggle('ed-fullcards', showFull); cv.textContent = showFull ? 'Cards: Full text' : 'Cards: Compact'; });
     btn('Page heading', function () { var v = prompt('Heading above the tabs:', draft.heading || ''); if (v != null) { draft.heading = v; touch(); } });
     btn('🕘 Changes', function () { reviewHome(true); });
+    btn('📊 Page weight', weight);
     btn('Password', openPassword);
     btn('↶ Undo', function () { histGo(-1); }); btn('↷ Redo', function () { histGo(1); });
     btn('👁 Preview as visitor', function () { setPreview(true); }, '');
@@ -776,6 +944,6 @@
         var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, new URLSearchParams(location.search).get('tab') || 'page');
       }).catch(function (e) { entering = false; toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
-    exit: exit, review: review, drawFacts: drawFacts, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
+    exit: exit, review: review, place: place, goPlace: goPlace, weight: weight, drawFacts: drawFacts, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
   };
 })();

@@ -78,14 +78,14 @@
         return d.content || fetch('/seed/content.json', { cache: 'no-store' }).then(function (r) { return r.json(); });
       }).then(function (c) {
         draft = clone(c); saved = clone(c); document.body.classList.add('is-editing-page'); ED.frame();
-        bar = h('div', 'ed-bar'); var st = h('span', 'ed-bar__state', 'Editing page'); st.id = 'pg-state'; bar.appendChild(st);
+        bar = h('div', 'ed-bar'); var st = h('button', 'ed-bar__state', 'Editing page'); st.type = 'button'; st.id = 'pg-state'; st.onclick = function () { if (dirty) ED.review({ saved: function () { return saved; }, draft: function () { return draft; }, save: save }); }; bar.appendChild(st);
         var vr = h('span', 'ed-ver'); vr.id = 'pg-ver'; bar.appendChild(vr);
         barSave = btn('Save changes', function () { ED.review({ saved: function () { return saved; }, draft: function () { return draft; }, save: save }); }, 'ed-save'); btn('Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; dirty = false; location.reload(); });
         var pvb; btn('👁 Preview as visitor', function () {
           PE.pause(true); document.body.classList.add('ed-previewing');
           pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); PE.pause(false); }, save);
         }, '');
-        btn('🕘 Changes', function () { ED.review({ history: true, saved: function () { return saved; }, draft: function () { return draft; }, save: save }); }); btn('Exit', function () { if (dirty && !confirm('You have unsaved changes. Leave edit mode?')) return; dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname; });
+        btn('🕘 Changes', function () { ED.review({ history: true, saved: function () { return saved; }, draft: function () { return draft; }, save: save }); }); btn('📊 Page weight', ED.weight); btn('Exit', function () { if (dirty && !confirm('You have unsaved changes. Leave edit mode?')) return; dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname; });
         document.body.appendChild(bar); window.addEventListener('beforeunload', guard);
         attach(draft, function () { dirty = true; sync(); }); sync();
         ED.toast('Click any text to edit it. Click an image or button to change it.');

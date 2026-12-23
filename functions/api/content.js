@@ -3,7 +3,9 @@ import { json, requireAdmin, logChange, getUser, currentVersion } from '../_lib.
 // Hidden cards are removed here for everyone except the logged-in owner, so visitors can't even see them in the JSON.
 export async function onRequestGet({ request, env }) {
   const row = await env.DB.prepare("SELECT json,updated_at FROM content WHERE key='site'").first();
-  let content = row ? JSON.parse(row.json) : null, version = null;
+  // pictures that were converted to smaller WebP files: saved content that still has the old name gets the new one
+  const json_ = row && row.json.replace(/(assets\/images\/(?:profile)\.)jpg/g, '$1webp').replace(/(assets\/images\/eliminator-shmup-preview\.)png/g, '$1webp');
+  let content = row ? JSON.parse(json_) : null, version = null;
   const owner = await getUser(request, env);
   if (content && !owner) {
     delete content.archive;

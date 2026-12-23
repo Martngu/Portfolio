@@ -199,3 +199,16 @@ body.pe-side .ed-bar { left: calc(50% - 220px); max-width: calc(100vw - 464px); 
 .ed-linkbox { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--color-border); border-radius: 10px; }
 .ed-linkbox input[type=text] { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); font: inherit; }
 .ed-linkbox label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+button.ed-bar__state { background: none; border: 0; padding: 4px 8px; font: inherit; color: inherit; }
+button.ed-bar__state.dirty { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 4px; color: var(--color-accent); }
+.ed-review .ed-dlg { width: min(1200px, 100%); }
+.ed-diff__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+.ed-diff__col { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; padding: 8px; border: 2px solid var(--color-border); border-radius: 10px; background: transparent; color: var(--color-text); font: inherit; text-align: left; min-width: 0; }
+button.ed-diff__col { cursor: pointer; opacity: .6; } button.ed-diff__col.on { opacity: 1; border-color: var(--color-accent); }
+.ed-diff__lab { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+.ed-diff__col .ed-diff__line { display: block; margin: 0; }
+@media (max-width: 700px) { .ed-diff__cols { grid-template-columns: 1fr; } }
+.ed-w { padding: 8px 12px; margin-bottom: 6px; border: 1px solid var(--color-border); border-left: 4px solid #3ecf5a; border-radius: 8px; font-size: .85rem; }
+.ed-w--1 { border-left-color: #ff9f43; } .ed-w--2 { border-left-color: #ff5050; }
+.ed-w__top { display: flex; gap: 10px; align-items: center; } .ed-w__name { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--color-text); }
+.ed-w__meta { color: var(--color-text-muted); font-size: .78rem; white-space: nowrap; } .ed-w__tip { margin-top: 4px; color: var(--color-text-muted); }

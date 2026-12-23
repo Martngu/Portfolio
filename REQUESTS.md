@@ -155,3 +155,9 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R31 (build 5.21) — DONE, UNVERIFIED-LIVE
 - [x] Links in text: "Add link" button, [words](address) / [words](address same); underlined, arrow marks new tab. Read more text/lists/quotes/captions and card popup overview/contributions.
+
+## R32 (build 5.22) — DONE, UNVERIFIED-LIVE
+- [x] Sound button only when the video has audio; box style for text blocks (team) beside page top; back button position global/per page; big resizable text boxes; links to headings; clickable Unsaved changes; side-by-side review with previous/current choice; preview keeps place; Page weight view; videos load when scrolled near; overridden pictures swap in sooner.
+
+## R33 (build 5.23) — DONE, UNVERIFIED-LIVE
+- [x] profile and Eliminator preview pictures as WebP (368→95 KB, 1310→124 KB); saved content with old names is mapped to the new files.
