@@ -136,3 +136,10 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R25 (build 5.15) — DONE, UNVERIFIED-LIVE
 - [x] Speed: presets or a typed value (0.25–4); visitors get a button to switch between it and 1×.
+
+## R26 (build 5.16) — DONE, UNVERIFIED-LIVE
+- [x] Single line breaks now show on Read more pages; "- " lines become bullets.
+
+## R27 (build 5.17) — DONE, UNVERIFIED-LIVE
+- [x] "Read more" badge on cards that have a page.
+- [x] Headings inside text boxes via a Style menu (sizes 1–4, bullet); Heading block has the same 4 sizes.

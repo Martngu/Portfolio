@@ -34,6 +34,25 @@
   }
   function blocks() { card.detail.blocks = card.detail.blocks || []; return card.detail.blocks; }
 
+  // Word-like buttons above a text box: turn the current line(s) into a heading or a bullet
+  var SIZES = [['1', 'Heading 1 (biggest)'], ['2', 'Heading 2'], ['3', 'Heading 3'], ['4', 'Heading 4 (small)']];
+  function styleButtons(ta) {
+    var bar = ta.parentNode.previousSibling;
+    function apply(mark) {   // '' = normal text
+      var v = ta.value, from = ta.selectionStart, a = from ? v.lastIndexOf('\n', from - 1) + 1 : 0, z = v.indexOf('\n', ta.selectionEnd); if (z < 0) z = v.length;
+      var lines = v.slice(a, z).split('\n');
+      var out = lines.map(function (l) { var bare = l.replace(/^\s*(#{1,4}|[-•])\s+/, ''); return bare.trim() || lines.length === 1 ? mark + bare : bare; }).join('\n');
+      ta.focus(); ta.setRangeText(out, a, z, 'end'); ta.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    var sel = h('select', 'pe-style'); sel.setAttribute('aria-label', 'Text style of this line'); sel.title = 'Click on a line, then pick its style';
+    [['', 'Style…'], ['n', 'Normal text']].concat(SIZES).concat([['b', '• Bullet']]).forEach(function (o) { var op = h('option', '', o[1]); op.value = o[0]; sel.appendChild(op); });
+    sel.onchange = function () { var v = sel.value; sel.value = ''; if (v) apply(v === 'n' ? '' : v === 'b' ? '- ' : new Array(Number(v) + 1).join('#') + ' '); };
+    bar.insertBefore(sel, bar.firstChild);
+  }
+  function richArea(parent, b) {
+    var ta = area(parent, 'pe-in pe-text', b.text, parent.className === 'pe-split__text' ? 'Type the text that sits next to it… (blank line = new paragraph)' : 'Write your text here… (blank line = new paragraph)', function (v) { b.text = v; });
+    ED.hlBar(ta); styleButtons(ta);
+  }
   // layout buttons + side text for image and video blocks; returns where the media controls go
   // sliders and buttons for how a picture / video looks; changes show straight away without restarting the video
   function lookControls(b, wrap, side) {
@@ -85,16 +104,17 @@
     if (b.layout !== 'left' && b.layout !== 'right') return wrap;
     var sp = h('div', 'pe-split pe-split--' + b.layout), li = h('div', 'pe-split__img'), tx = h('div', 'pe-split__text');
     sp.appendChild(li); sp.appendChild(tx); wrap.appendChild(sp);
-    ED.hlBar(area(tx, 'pe-in pe-text', b.text, 'Type the text that sits next to it… (blank line = new paragraph)', function (v) { b.text = v; }));
+    richArea(tx, b);
     return li;
   }
   function editBlock(b, wrap, redraw) {
     if (b.type === 'heading') {
-      var row = h('div', 'pe-row'); input(row, 'pe-in pe-heading' + (b.level === 3 ? ' pe-h3' : ''), b.text, 'Heading…', function (v) { b.text = v; });
-      var lv = h('button', 'admin-btn admin-btn--ghost ed-small', b.level === 3 ? 'H3' : 'H2'); lv.type = 'button';
-      lv.onclick = function () { b.level = b.level === 3 ? 2 : 3; touch(); redraw(); }; row.appendChild(lv); wrap.appendChild(row);
+      var row = h('div', 'pe-row'); input(row, 'pe-in pe-heading pp-size' + (b.level || 2), b.text, 'Heading…', function (v) { b.text = v; });
+      var lv = h('select', 'pe-style'); lv.setAttribute('aria-label', 'Heading size');
+      SIZES.forEach(function (o) { var op = h('option', '', o[1]); op.value = o[0]; if (Number(o[0]) === (b.level || 2)) op.selected = true; lv.appendChild(op); });
+      lv.onchange = function () { b.level = Number(lv.value); touch(); redraw(); }; row.appendChild(lv); wrap.appendChild(row);
     }
-    if (b.type === 'text') ED.hlBar(area(wrap, 'pe-in pe-text', b.text, 'Write your text here… (blank line = new paragraph)', function (v) { b.text = v; }));
+    if (b.type === 'text') richArea(wrap, b);
     if (b.type === 'quote') { ED.hlBar(area(wrap, 'pe-in pe-quote', b.text, 'Quote…', function (v) { b.text = v; })); input(wrap, 'pe-in pe-small', b.cite, 'Who said it (optional)', function (v) { b.cite = v; }); }
     if (b.type === 'list') ED.hlBar(area(wrap, 'pe-in pe-text', (b.items || []).join('\n'), 'One bullet per line…', function (v) { b.items = v.split('\n').filter(function (x) { return x.trim(); }); }));
     if (b.type === 'image') {

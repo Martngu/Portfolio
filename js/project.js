@@ -22,8 +22,7 @@
   function beside(node, b) {           // media with text next to it (layout left = media left)
     if (b.layout !== 'left' && b.layout !== 'right') { node.classList.add('pp-solo'); return look(node, b); }
     var w = h('div', 'pp-media pp-media--' + b.layout); w.appendChild(node);
-    var t = h('div', 'pp-side-text');
-    String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) t.appendChild(rich(h('p', 'pp-text'), p.trim())); });
+    var t = paragraphs(h('div', 'pp-side-text'), b.text, 'pp-text');
     w.appendChild(t); return look(w, b);
   }
   function isClip(src) { return /\.(mp4|webm)(\?.*)?$/i.test(src || ''); }
@@ -45,9 +44,25 @@
     w.appendChild(sp); w.setSpeed(speed); return w;
   }
   function ytSrc(id, auto) { return 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0' + (auto ? '&autoplay=1&mute=1&loop=1&playlist=' + id : ''); }
+  // text as typed: Enter = new line, blank line = new paragraph, lines starting with "- " = bullet list
+  function paragraphs(into, text, cls) {
+    String(text || '').split(/\n\s*\n/).forEach(function (part) {
+      var p = null, ul = null;
+      part.split('\n').forEach(function (line) {
+        if (!line.trim()) return;
+        var head = /^\s*(#{1,4})\s+(.*)$/.exec(line);   // "# My role" = heading inside the text
+        if (head) { p = null; ul = null; into.appendChild(rich(h('h' + Math.max(2, head[1].length), 'pp-subh pp-size' + head[1].length), head[2])); return; }
+        var bullet = /^\s*[-•]\s+(.*)$/.exec(line);
+        if (bullet) { p = null; if (!ul) ul = into.appendChild(h('ul', 'pp-list')); ul.appendChild(rich(h('li', ''), bullet[1])); return; }
+        ul = null; if (p) p.appendChild(h('br')); else p = into.appendChild(h('p', cls));
+        rich(p, line.trim());
+      });
+    });
+    return into;
+  }
   var BLOCKS = {
-    heading: function (b) { return h(b.level === 3 ? 'h3' : 'h2', 'pp-h', b.text); },
-    text: function (b) { var w = h('div', 'pp-text'); String(b.text || '').split(/\n{2,}/).forEach(function (p) { if (p.trim()) w.appendChild(rich(h('p', ''), p.trim())); }); return w; },
+    heading: function (b) { var n = b.level || 2; return h('h' + Math.max(2, n), 'pp-h pp-size' + n, b.text); },
+    text: function (b) { return paragraphs(h('div', 'pp-text'), b.text, ''); },
     quote: function (b) { var q = h('blockquote', 'pp-quote', b.text); if (b.cite) q.appendChild(h('cite', '', b.cite)); return q; },
     image: function (b) {
       var f = h('figure', 'pp-fig'), s = safeUrl(b.src); if (!s) return null;

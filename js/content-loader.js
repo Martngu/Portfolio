@@ -44,6 +44,7 @@
       th.appendChild(img);
     }
     if (c.comingSoon) th.appendChild(el('span', 'card__coming-soon-badge', 'Coming Soon'));
+    else if (c.detail && c.detail.enabled) th.appendChild(el('span', 'card__more', c.detail.underConstruction ? '🚧 Page in progress' : '📄 Read more'));
     var body = el('div', 'card__body');
     body.appendChild(el('h3', 'card__title', c.title));
     body.appendChild(el('p', 'card__desc', c.desc));

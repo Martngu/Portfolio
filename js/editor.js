@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.15';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.17';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -233,7 +233,7 @@
     function paint() {
       var parts = ['\\*\\*[^*\\n]+\\*\\*'].concat((names ? names() : []).filter(Boolean).map(function (n) { return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }));
       back.textContent = '';
-      String(ta.value).split(new RegExp('(' + parts.join('|') + ')', 'gi')).forEach(function (seg, i) { if (seg) back.appendChild(i % 2 ? h('mark', '', seg) : document.createTextNode(seg)); });
+      String(ta.value).split(new RegExp('(' + parts.concat(['^#{1,4} [^\\n]*']).join('|') + ')', 'gim')).forEach(function (seg, i) { if (seg) back.appendChild(i % 2 ? h('mark', '', seg) : document.createTextNode(seg)); });
       back.appendChild(document.createTextNode('\n '));
       back.scrollTop = ta.scrollTop;
     }
