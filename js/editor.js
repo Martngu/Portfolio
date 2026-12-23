@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.27';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.29';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -722,7 +722,7 @@
     if (p[0] === 'cards' || p[0] === 'archive') {
       var c = p[0] === 'cards' ? d.cards[p[1]] : (d.archive[p[1]] || {}).card, name = (p[0] === 'archive' ? 'Archived card “' : 'Card “') + ((c && c.title) || 'Untitled') + '”', b = p.indexOf('blocks');
       if (b > 0) return name + ' → Read more page, block ' + (Number(p[b + 1]) + 1);
-      return name + ' → ' + (u.key === 'thumb' ? 'card picture' : u.key === 'popupImage' ? 'popup picture' : u.key);
+      return name + ' → ' + (u.key === 'thumb' ? 'the picture on the card itself (in the grid of cards)' : u.key === 'popupImage' ? 'the picture inside its popup' : u.key);
     }
     if (p[0] === 'overrides') return (p[1] === 'index' ? 'Home' : p[1].charAt(0).toUpperCase() + p[1].slice(1)) + ' page picture';
     return p.join(' → ');
@@ -771,6 +771,7 @@
     function set(more) { bar.classList.toggle('ed-showmore', more); tabs.forEach(function (t, i) { var on = (i === 1) === more; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); }
     ['Edit', 'More'].forEach(function (label, i) { var t = h('button', 'ed-dtab', label); t.type = 'button'; t.onclick = function () { set(i === 1); }; tabs.push(t); row.appendChild(t); });
     bar.classList.add('ed-tabbed'); bar.insertBefore(row, bar.firstChild); set(false);
+    var ver = bar.querySelector('.ed-ver'); if (ver) bar.insertBefore(ver, row);
   }
   function onlyTurnedPageOn() {   // is switching a Read more page on the only unsaved change?
     var strip = function (doc) { var d = clone(doc); d.cards.forEach(function (c) { var x = c.detail || {}; c.detail = { blocks: x.blocks || [] }; }); return JSON.stringify(d); };
@@ -957,19 +958,6 @@
   }
 
   /* ---------- password dialog ---------- */
-  function openPassword() {
-    var d = makeDlg(); d.titleEl.textContent = 'Change password'; d.box.classList.add('ed-dlg--small');
-    var cur = field(d.body, 'Current password', '', function () {}, { type: 'password' });
-    var nw = field(d.body, 'New password (min 10 characters)', '', function () {}, { type: 'password' });
-    var ok = h('button', 'admin-btn ed-small', 'Change password'); ok.type = 'button';
-    ok.onclick = function () {
-      api('/api/auth/password', 'POST', { current: cur.value, next: nw.value })
-        .then(function () { toast('Password changed ✓'); closeDlg(); }).catch(function (e) { toast(e.message, true); });
-    };
-    d.foot.appendChild(ok); d.foot.appendChild(h('span', 'ed-spacer'));
-    var no = h('button', 'admin-btn admin-btn--ghost ed-small', 'Cancel'); no.type = 'button'; no.onclick = closeDlg; d.foot.appendChild(no); cur.focus();
-  }
-
   /* ---------- top bar ---------- */
   var barSave;
   function buildBar() {
@@ -981,12 +969,10 @@
     btn('Page heading', function () { var v = prompt('Heading above the tabs:', draft.heading || ''); if (v != null) { draft.heading = v; touch(); } });
     btn('🕘 Changes', function () { reviewHome(true); });
     btn('📊 Page weight', weight);
-    btn('Password', openPassword);
     btn('↶ Undo', function () { histGo(-1); }); btn('↷ Redo', function () { histGo(1); });
     btn('👁 Preview as visitor', function () { setPreview(true); }, '');
     barSave = btn('Save changes', function () { reviewHome(); }, 'ed-save'); btn('Discard', discard); btn('Exit', exit);
-    btn('Log out', function () { if (dirty && !confirm('Unsaved changes will be lost. Log out?')) return; window.PortfolioAdmin.logout(); });
-    tidy(bar, ['Page heading', 'Cards:', 'Archive', 'Changes', 'Page weight', 'Password', 'Discard', 'Log out']);
+    tidy(bar, ['Page heading', 'Cards:', 'Archive', 'Changes', 'Page weight', 'Discard']);
     document.body.appendChild(bar);
   }
   function verText() { return 'v' + BUILD + (contentVer != null ? ' · saved #' + contentVer : ''); }

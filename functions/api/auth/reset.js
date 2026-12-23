@@ -1,4 +1,4 @@
-import { json, csrfOk, allowedEmail, hashPassword, safeEqual, createSession, throttled, recordFail, clearFails, ensureResets, sha256 } from '../../_lib.js';
+import { json, csrfOk, hashPassword, safeEqual, createSession, throttled, recordFail, clearFails, ensureResets, sha256 } from '../../_lib.js';
 // Sets a new password using either the emailed one-time code or the SETUP_CODE secret.
 export async function onRequestPost({ request, env }) {
   if (!csrfOk(request)) return json({ error: 'bad request' }, 400);
@@ -9,7 +9,7 @@ export async function onRequestPost({ request, env }) {
   if (next.length < 10) return json({ error: 'New password must be at least 10 characters.' }, 400);
   const email = String(b.email || '').trim().toLowerCase();
   const code = String(b.code || '').trim();
-  const u = email === allowedEmail(env) ? await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first() : null;
+  const u = await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
   let ok = false;
   if (u && code) {
     const setup = String(env.SETUP_CODE || '');

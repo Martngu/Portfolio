@@ -173,3 +173,14 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 
 ## R37 (build 5.27) — DONE, UNVERIFIED-LIVE
 - [x] No upload question for already-small WebP. Porto da Lua picture replaced with the downscaled WebP; Photoshop card picture replaced with the Timeless poster.
+
+## R38 (build 5.28) — DONE, UNVERIFIED-LIVE
+- [x] Photoshop card picture fills the card again (cropped to the title); the popup still shows the whole poster.
+- [x] Edit bar is one slim row, Edit/More is a small switch at its left end.
+- [x] Page weight wording: says whether a file is the picture on the card or inside the popup.
+- [ ] Owner: swing-it card still points at the old .jpg in saved content; use Page weight → Replace…, then Save.
+
+## R39 (build 5.29) — DONE, UNVERIFIED-LIVE
+- [x] Version number at the far left of the edit bar.
+- [x] Menu under "Edit mode" (hover or ▾): change email, change password, log out.
+- [x] New /api/auth/email; login/forgot/reset check the account email.
