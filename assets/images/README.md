@@ -41,4 +41,5 @@ Last resort: in the D1 console run `DELETE FROM users; DELETE FROM sessions;` an
 Ask it to read `HANDOVER.md` first. It must warn you before it reaches its usage limit, work in small finished steps, and update the handover after each one.
 
 ## Change password
-Edit mode → **Password** (needs your current password; other sessions are logged out).
+Hover **Edit mode** (or press ▾) → **Change password** / **Change email** / **Log out**. Changes need your current password and log out other sessions.
+Login follows the email on your account; `ALLOWED_EMAIL` only limits who can do the first registration.

@@ -1,4 +1,4 @@
-import { json, csrfOk, allowedEmail, ensureResets, newResetCode, sha256 } from '../../_lib.js';
+import { json, csrfOk, ensureResets, newResetCode, sha256 } from '../../_lib.js';
 // Emails a one-time reset code to the owner. Needs the RESEND_API_KEY secret. Max one email per 2 minutes.
 export async function onRequestPost({ request, env }) {
   if (!csrfOk(request)) return json({ error: 'bad request' }, 400);
@@ -6,7 +6,8 @@ export async function onRequestPost({ request, env }) {
   if (!env.RESEND_API_KEY) return json({ error: 'Email reset is not set up. Enter your setup code instead.' }, 501);
   const email = String(b.email || '').trim().toLowerCase();
   // Same answer for wrong addresses, and the code only ever goes to the owner's address.
-  if (email !== allowedEmail(env)) return json({ ok: true });
+  const owner = await env.DB.prepare('SELECT id FROM users WHERE email=?').bind(email).first();
+  if (!owner) return json({ ok: true });
   await ensureResets(env);
   const now = Math.floor(Date.now() / 1000);
   const row = await env.DB.prepare('SELECT created_at FROM resets WHERE id=1').first();

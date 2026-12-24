@@ -2,7 +2,7 @@
    Works on a `draft` copy of the content document; "Save" PUTs the whole document to /api/content. */
 (function () {
   'use strict';
-  var BUILD = '5.28';   // bump on every change so the owner can see in the edit bar that the new code is live
+  var BUILD = '5.32';   // bump on every change so the owner can see in the edit bar that the new code is live
   var contentVer = null;
   var PF = window.Portfolio, api, draft, saved, dirty = false, bar, drawer, openId = null, tmr;
 
@@ -20,8 +20,30 @@
   }
 
   /* ---------- state changes ---------- */
+  // "Unsaved" means the content really differs from what is saved. A setting that is empty or at its default counts the same as not set.
+  function isDefault(o, k, v) {
+    if (v === undefined || v === null || v === false || v === '') return true;
+    if (typeof v === 'object') return !Object.keys(v).length;
+    var side = o.layout === 'left' || o.layout === 'right';
+    var d = { span: 0, size: side ? (o.type === 'video' ? 52 : 46) : 100, boxw: 320, level: 2, layout: 'below', gap: 28 };
+    return d.hasOwnProperty(k) && d[k] === v;
+  }
+  function sameSaved(a, b, strict) {
+    if (a === b) return true;
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+    if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every(function (x, i) { return sameSaved(x, b[i], strict); });
+    return Object.keys(Object.assign({}, a, b)).every(function (k) {
+      var inA = a[k] !== undefined, inB = b[k] !== undefined;
+      if (inA && inB) return sameSaved(a[k], b[k], strict || k === 'overrides');
+      var o = inA ? a : b, v = o[k];
+      // page text overrides: an emptied text is a real change, so only empty containers are ignored there
+      if (strict || k === 'overrides') return !!v && typeof v === 'object' && Object.keys(v).every(function (j) { var x = v[j]; return x && typeof x === 'object' && !Object.keys(x).length; });
+      return isDefault(o, k, v);
+    });
+  }
+  function differs(a, b) { return !sameSaved(a, b); }
   function touch(skipRender) {
-    dirty = true; syncBar();
+    dirty = differs(draft, saved); syncBar();
     if (dlg && openId) refreshPreview();
     histPush();
     if (skipRender) return;
@@ -362,7 +384,7 @@
   function histPush() { clearTimeout(hT); hT = setTimeout(histFlush, 450); }
   function histGo(d) {
     histFlush(); var n = hi + d; if (n < 0 || n >= hist.length) return toast(d < 0 ? 'Nothing to undo' : 'Nothing to redo');
-    hi = n; draft = JSON.parse(hist[hi]); dirty = hist[hi] !== JSON.stringify(saved); closeDlg();
+    hi = n; draft = JSON.parse(hist[hi]); dirty = differs(draft, saved); closeDlg();
     if (window.PortfolioPageEdit) window.PortfolioPageEdit.attach(draft, touch); rerender(); syncBar(); toast(d < 0 ? '↶ Undone (Ctrl+Y to redo)' : '↷ Redone');
   }
   function undoKey(e) {
@@ -551,7 +573,7 @@
   }
   function reviewHome(history) {
     review({ history: history === true, saved: function () { return saved; }, draft: function () { return draft; }, save: save,
-      reverted: function () { dirty = JSON.stringify(draft) !== JSON.stringify(saved); histPush(); closeDlg(); rerender(); syncBar(); } });
+      reverted: function () { dirty = differs(draft, saved); histPush(); closeDlg(); rerender(); syncBar(); } });
   }
 
   /* ---------- big centered editor dialogs ---------- */
@@ -613,7 +635,11 @@
       preview.textContent = '';
       list.forEach(function (x) { var v = String(x.value || source[x.key] || '').trim(); if (v && !x.hide) preview.appendChild(h('span', 'pp-chip', x.label ? x.label + ': ' + v : v)); });
     }
-    function save() { c.facts = clone(list); touch(); show(); }
+    function save() {
+      var plain = list.every(function (x, i) { return !x.value && !x.label && !x.hide && FACTS[i] && x.key === FACTS[i][0]; });
+      if (plain) delete c.facts; else c.facts = clone(list);
+      touch(); show();
+    }
     function draw() {
       rows.textContent = '';
       list.forEach(function (x, i) {
@@ -754,14 +780,14 @@
     if (!site || (r.kind !== 'image' && r.kind !== 'video')) return;
     var list = uses(r.url), el = visible(r.url), can = list.length || pageImage(r.url);
     var where = list.map(placeName).filter(function (x, i, a) { return a.indexOf(x) === i; });
-    it.appendChild(h('div', 'ed-w__where', '📍 ' + (where.length ? where.join(' · ') : can ? 'Built into this page' : el ? 'Part of the site’s design, on this page' : 'Part of the site’s design')));
+    it.appendChild(h('div', 'ed-w__where', '📍 ' + (where.length ? where.join(' · ') : can ? 'Built into this page' : el ? 'Part of the site’s design, on this page' : 'Downloaded, but not shown on the page right now')));
     var row = h('div', 'ed-w__btns');
     if (el) { var s = h('button', 'admin-btn admin-btn--ghost ed-small', 'Show me'); s.type = 'button'; s.onclick = function () { close(); showMe(el); }; row.appendChild(s); }
     if (can) {
       var b = h('button', 'admin-btn ed-small', 'Replace…'); b.type = 'button';
       b.onclick = function () { upload(r.kind === 'video' ? 'video/mp4,video/webm' : 'image/*', function (u) { if (swap(r.url, u)) { toast('Replaced. Press Save to keep it.'); redo(u); } }); };
       row.appendChild(b);
-    } else row.appendChild(h('span', 'ed-w__meta', 'Can only be changed in the code. Ask for it.'));
+    } else if (el) row.appendChild(h('span', 'ed-w__meta', 'Can only be changed in the code. Ask for it.'));
     it.appendChild(row);
   }
   // two tabs on the bar: "Edit" for what you use while working, "More" for the rest. State and Save show in both.
@@ -770,7 +796,17 @@
     var row = h('div', 'ed-bartabs'), tabs = []; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Toolbar');
     function set(more) { bar.classList.toggle('ed-showmore', more); tabs.forEach(function (t, i) { var on = (i === 1) === more; t.classList.toggle('on', on); t.setAttribute('aria-pressed', String(on)); }); }
     ['Edit', 'More'].forEach(function (label, i) { var t = h('button', 'ed-dtab', label); t.type = 'button'; t.onclick = function () { set(i === 1); }; tabs.push(t); row.appendChild(t); });
-    bar.classList.add('ed-tabbed'); bar.insertBefore(row, bar.firstChild); set(false);
+    // fixed layout: [version + state] [buttons of both tabs stacked in one spot] [Save] [Exit] - so nothing ever moves
+    var meta = h('div', 'ed-meta'), mid = h('div', 'ed-mid'), edit = h('div', 'ed-set ed-set--edit'), extra = h('div', 'ed-set ed-set--more'), exitBtn;
+    meta.appendChild(bar.querySelector('.ed-ver')); meta.appendChild(bar.querySelector('.ed-bar__state'));
+    var saveBtn = bar.querySelector('.ed-save');
+    [].slice.call(bar.children).forEach(function (b) {
+      if (b === saveBtn) return;
+      if (b.textContent === 'Exit') exitBtn = b; else (b.hasAttribute('data-more') ? extra : edit).appendChild(b);
+    });
+    mid.appendChild(edit); mid.appendChild(extra);
+    [row, meta, mid, saveBtn, exitBtn].forEach(function (x) { bar.appendChild(x); });
+    bar.classList.add('ed-tabbed'); set(false);
   }
   function onlyTurnedPageOn() {   // is switching a Read more page on the only unsaved change?
     var strip = function (doc) { var d = clone(doc); d.cards.forEach(function (c) { var x = c.detail || {}; c.detail = { blocks: x.blocks || [] }; }); return JSON.stringify(d); };
@@ -957,19 +993,6 @@
   }
 
   /* ---------- password dialog ---------- */
-  function openPassword() {
-    var d = makeDlg(); d.titleEl.textContent = 'Change password'; d.box.classList.add('ed-dlg--small');
-    var cur = field(d.body, 'Current password', '', function () {}, { type: 'password' });
-    var nw = field(d.body, 'New password (min 10 characters)', '', function () {}, { type: 'password' });
-    var ok = h('button', 'admin-btn ed-small', 'Change password'); ok.type = 'button';
-    ok.onclick = function () {
-      api('/api/auth/password', 'POST', { current: cur.value, next: nw.value })
-        .then(function () { toast('Password changed ✓'); closeDlg(); }).catch(function (e) { toast(e.message, true); });
-    };
-    d.foot.appendChild(ok); d.foot.appendChild(h('span', 'ed-spacer'));
-    var no = h('button', 'admin-btn admin-btn--ghost ed-small', 'Cancel'); no.type = 'button'; no.onclick = closeDlg; d.foot.appendChild(no); cur.focus();
-  }
-
   /* ---------- top bar ---------- */
   var barSave;
   function buildBar() {
@@ -978,15 +1001,14 @@
     function btn(label, fn, cls) { var b = h('button', 'admin-btn ' + (cls || 'admin-btn--ghost') + ' ed-small', label); b.type = 'button'; b.onclick = fn; bar.appendChild(b); return b; }
     btn('Tabs', openTabs); btn('Archive', openArchive);
     var cv = btn('Cards: Compact', function () { showFull = !showFull; document.body.classList.toggle('ed-fullcards', showFull); cv.textContent = showFull ? 'Cards: Full text' : 'Cards: Compact'; });
+    cv.style.minWidth = '128px';
     btn('Page heading', function () { var v = prompt('Heading above the tabs:', draft.heading || ''); if (v != null) { draft.heading = v; touch(); } });
     btn('🕘 Changes', function () { reviewHome(true); });
     btn('📊 Page weight', weight);
-    btn('Password', openPassword);
     btn('↶ Undo', function () { histGo(-1); }); btn('↷ Redo', function () { histGo(1); });
     btn('👁 Preview as visitor', function () { setPreview(true); }, '');
     barSave = btn('Save changes', function () { reviewHome(); }, 'ed-save'); btn('Discard', discard); btn('Exit', exit);
-    btn('Log out', function () { if (dirty && !confirm('Unsaved changes will be lost. Log out?')) return; window.PortfolioAdmin.logout(); });
-    tidy(bar, ['Page heading', 'Cards:', 'Archive', 'Changes', 'Page weight', 'Password', 'Discard', 'Log out']);
+    tidy(bar, ['Page heading', 'Cards:', 'Archive', 'Changes', 'Page weight', 'Discard']);
     document.body.appendChild(bar);
   }
   function verText() { return 'v' + BUILD + (contentVer != null ? ' · saved #' + contentVer : ''); }
@@ -1001,7 +1023,7 @@
       .catch(function (e) { toast(e.status === 401 ? 'Session expired — log in again' : e.message, true); return false; });
   }
   function discard() {
-    if (window.PortfolioPageEdit && window.PortfolioPageEdit.touched && confirm('Throw away all unsaved changes?')) { dirty = false; location.reload(); return; }
+    if (dirty && window.PortfolioPageEdit && window.PortfolioPageEdit.touched && confirm('Throw away all unsaved changes?')) { dirty = false; location.reload(); return; }
     if (dirty && !confirm('Throw away all unsaved changes?')) return;
     draft = clone(saved); histInit(); dirty = false; closeDlg(); syncBar(); rerender();
   }
@@ -1048,6 +1070,6 @@
         var want = new URLSearchParams(location.search).get('card'); if (want && card(want)) openCardEditor(want, new URLSearchParams(location.search).get('tab') || 'page');
       }).catch(function (e) { entering = false; toast('Edit mode failed: ' + (e && e.message || e), true); });
     },
-    exit: exit, review: review, place: place, goPlace: goPlace, weight: weight, setSite: setSite, tidy: tidy, drawFacts: drawFacts, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
+    exit: exit, review: review, place: place, goPlace: goPlace, weight: weight, setSite: setSite, tidy: tidy, differs: differs, drawFacts: drawFacts, upload: upload, toast: toast, previewBar: previewBar, frame: frame, hlBar: hlBar, build: BUILD, getVer: function () { return contentVer; }, setVer: function (v) { contentVer = v; }, setApi: function (a) { api = a; }
   };
 })();

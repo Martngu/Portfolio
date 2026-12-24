@@ -2,7 +2,7 @@
    Editor code (js/editor.js) is only downloaded after a successful login + clicking Edit mode. */
 (function () {
   'use strict';
-  var V = '5.28';
+  var V = '5.32';
   var state = { registered: true, loggedIn: false, email: null, needsCode: false };
 
   function api(path, method, body, raw) {
@@ -117,8 +117,70 @@
       var n = li.cloneNode(false); n.setAttribute('data-admin-nav', '');
       var l = h('a', 'navbar__link admin-nav-link', 'Edit mode'); l.href = '#'; l.setAttribute('role', 'button');
       l.addEventListener('click', function (e) { e.preventDefault(); toggleEdit(); });
-      n.appendChild(l); li.parentNode.insertBefore(n, li.nextSibling);
+      n.appendChild(l); accountMenu(n); li.parentNode.insertBefore(n, li.nextSibling);
     });
+  }
+
+  /* ---------- account menu: hover "Edit mode" (or press ▾) ---------- */
+  function accountMenu(li) {
+    li.classList.add('admin-acct');
+    var more = h('button', 'admin-caret', '▾'); more.type = 'button'; more.setAttribute('aria-label', 'Account menu'); more.setAttribute('aria-expanded', 'false');
+    var drop = h('div', 'admin-menu'), box = h('div', 'admin-menu__box');
+    box.appendChild(h('div', 'admin-menu__who', state.email || ''));
+    function close() { li.classList.remove('open'); more.setAttribute('aria-expanded', 'false'); }
+    [['Change email', openEmail], ['Change password', openPassword], ['Log out', logout]].forEach(function (item) {
+      var b = h('button', 'admin-menu__item', item[0]); b.type = 'button';
+      b.addEventListener('click', function () { close(); b.blur(); item[1](); });
+      box.appendChild(b);
+    });
+    more.addEventListener('click', function () { var on = li.classList.toggle('open'); more.setAttribute('aria-expanded', String(on)); });
+    li.addEventListener('keydown', function (e) { if (e.key === 'Escape') { close(); document.activeElement.blur(); } });
+    document.addEventListener('click', function (e) { if (!li.contains(e.target)) close(); });
+    drop.appendChild(box); li.appendChild(more); li.appendChild(drop);
+  }
+  function accountForm(title, hint, fields, action, submit) {
+    var ov = h('div', 'admin-overlay'), box = h('form', 'admin-modal'); box.noValidate = true;
+    box.appendChild(h('h2', '', title)); if (hint) box.appendChild(h('p', 'admin-hint', hint));
+    var inputs = fields.map(function (f) {
+      var l = h('label', 'admin-field'); l.appendChild(h('span', '', f[0]));
+      var i = h('input'); i.type = f[1]; i.autocomplete = f[2]; l.appendChild(i); box.appendChild(l); return i;
+    });
+    var err = h('p', 'admin-error'); err.setAttribute('role', 'alert'); box.appendChild(err);
+    var row = h('div', 'admin-row');
+    var cancel = h('button', 'admin-btn admin-btn--ghost', 'Cancel'); cancel.type = 'button';
+    var go = h('button', 'admin-btn', action); go.type = 'submit';
+    row.appendChild(cancel); row.appendChild(go); box.appendChild(row);
+    ov.appendChild(box); document.body.appendChild(ov); inputs[0].focus();
+    function close() { ov.remove(); document.removeEventListener('keydown', esc); }
+    function esc(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', esc); cancel.addEventListener('click', close);
+    box.addEventListener('submit', function (e) {
+      e.preventDefault(); err.textContent = ''; go.disabled = true;
+      submit(inputs.map(function (i) { return i.value; }))
+        .then(function (done) { close(); note(done); })
+        .catch(function (x) { err.textContent = x.message; go.disabled = false; });
+    });
+  }
+  function note(text) { var t = h('div', 'ed-toast', text); document.body.appendChild(t); setTimeout(function () { t.remove(); }, 3500); }
+  function openEmail() {
+    accountForm('Change email', 'You will log in with the new address from now on. Check the spelling: a typo would lock you out.',
+      [['New email', 'email', 'off'], ['New email again', 'email', 'off'], ['Current password', 'password', 'current-password']], 'Change email',
+      function (v) {
+        if (v[0].trim().toLowerCase() !== v[1].trim().toLowerCase()) return Promise.reject(new Error('The two email addresses do not match.'));
+        return api('/api/auth/email', 'POST', { email: v[0], current: v[2] }).then(function (r) { return refresh().then(function () { return 'Email changed to ' + r.email; }); });
+      });
+  }
+  function openPassword() {
+    accountForm('Change password', '', [['Current password', 'password', 'current-password'], ['New password (min. 10 characters)', 'password', 'new-password']], 'Change password',
+      function (v) { return api('/api/auth/password', 'POST', { current: v[0], next: v[1] }).then(function () { return 'Password changed ✓'; }); });
+  }
+  function logout() {
+    if (document.querySelector('.ed-bar__state.dirty')) {
+      if (!confirm('Unsaved changes will be lost. Log out?')) return;
+      window.addEventListener('beforeunload', function (e) { e.stopImmediatePropagation(); }, true);   // already asked
+    }
+    setEditing(false);
+    api('/api/auth/logout', 'POST').then(function () { location.href = location.pathname; }).catch(function (x) { note('Could not log out: ' + x.message); });
   }
 
   function setEditing(on) { try { if (on) sessionStorage.setItem('pf-editing', '1'); else sessionStorage.removeItem('pf-editing'); } catch (e) {} }
@@ -160,7 +222,7 @@
     return api('/api/auth/status').then(function (s) { state = s; syncNav(); }).catch(function () {});
   }
 
-  window.PortfolioAdmin = { api: api, setEditing: setEditing, logout: function () { setEditing(false); return api('/api/auth/logout', 'POST').then(function () { location.href = location.pathname; }); }, loadEditor: loadEditor };
+  window.PortfolioAdmin = { api: api, setEditing: setEditing, loadEditor: loadEditor };
 
   window.addEventListener('pageshow', function (e) { if (e.persisted && wasEditing()) location.reload(); });   // browser Back button
   function init() { buildTab(); refresh().then(function () { enterIfRequested(false); }); }

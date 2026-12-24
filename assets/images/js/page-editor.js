@@ -6,7 +6,13 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function h(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function map() { var d = ctx.draft; d.overrides = d.overrides || {}; return (d.overrides[O.page()] = d.overrides[O.page()] || {}); }
-  function set(key, patch) { var m = map(); m[key] = Object.assign(m[key] || {}, patch); PE.touched = true; ctx.touch(true); }
+  function set(key, patch) {
+    var m = map(), e = m[key] = Object.assign(m[key] || {}, patch);
+    var it = ctx.items.filter(function (x) { return x.key === key; })[0];
+    if (it) Object.keys(e).forEach(function (p) { if (e[p] === it.base[p] && !(p in it.had)) delete e[p]; });
+    if (!Object.keys(e).length) delete m[key];
+    PE.touched = true; ctx.touch(true);
+  }
   function closePop() { if (pop) { pop.remove(); pop = null; } }
   function place(el) { var r = el.getBoundingClientRect(); pop.style.top = Math.min(window.innerHeight - 230, Math.max(8, r.bottom + 8)) + 'px'; pop.style.left = Math.min(window.innerWidth - 330, Math.max(8, r.left)) + 'px'; }
   function row(label, value, onInput) {
@@ -42,12 +48,17 @@
     document.body.classList.add('pg-editing');
     ctx.items.forEach(function (it) {
       it.el.classList.add('pg-edit', 'pg-edit--' + it.kind);
+      var tn = it.kind === 'link' && O.linkText(it.el);
+      it.had = Object.assign({}, (((d.overrides || {})[O.page()]) || {})[it.key]);
+      it.base = { t: it.kind === 'text' ? it.el.innerText.replace(/\u00a0/g, ' ') : tn ? tn.nodeValue.trim() : undefined, href: it.el.getAttribute('href'), src: it.el.getAttribute('src'), alt: it.el.getAttribute('alt') };
       if (it.kind === 'text') {
-        it.el.setAttribute('contenteditable', 'plaintext-only'); if (it.el.contentEditable !== 'plaintext-only') it.el.setAttribute('contenteditable', 'true');
+        // not "plaintext-only": the browser forces that to show the indents of the HTML source (and they got saved). Formatting is blocked below.
+        it.el.setAttribute('contenteditable', 'true');
+        it.el.addEventListener('beforeinput', function (e) { if (/^format|^insertFromDrop/.test(e.inputType)) e.preventDefault(); });
         it.el.setAttribute('spellcheck', 'false');
         it.el.addEventListener('input', function () { var v = it.el.innerText.replace(/\u00a0/g, ' '); if (/\n/.test(v)) it.el.style.whiteSpace = 'pre-line'; set(it.key, { t: v }); });
         it.el.addEventListener('paste', function (e) { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
-        it.el.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && it.el.tagName !== 'P' && it.el.tagName !== 'DIV') e.preventDefault(); });
+        it.el.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; e.preventDefault(); if (e.shiftKey || it.el.tagName === 'P' || it.el.tagName === 'DIV') document.execCommand('insertLineBreak'); });
       }
     });
     document.addEventListener('click', onClick, true);
@@ -68,7 +79,7 @@
     touched: false, attach: attach,
     pause: function (on) {   // used by "Preview as visitor": switch editing off/on without losing edits
       if (!ctx) return; ctx.paused = on; closePop(); document.body.classList.toggle('pg-editing', !on);
-      ctx.items.forEach(function (it) { if (it.kind !== 'text') return; if (on) it.el.removeAttribute('contenteditable'); else { it.el.setAttribute('contenteditable', 'plaintext-only'); if (it.el.contentEditable !== 'plaintext-only') it.el.setAttribute('contenteditable', 'true'); } });
+      ctx.items.forEach(function (it) { if (it.kind !== 'text') return; if (on) it.el.removeAttribute('contenteditable'); else { it.el.setAttribute('contenteditable', 'true'); } });
     },
     enterPage: function (state, apiFn) {     // About / Contact (pages without cards)
       if (document.body.classList.contains('is-editing-page')) { window.PortfolioAdmin.setEditing(false); leave(location.pathname); return; }
@@ -86,10 +97,10 @@
           pvb = ED.previewBar(function () { pvb.remove(); document.body.classList.remove('ed-previewing'); PE.pause(false); }, save);
         }, '');
         btn('🕘 Changes', function () { ED.review({ history: true, saved: function () { return saved; }, draft: function () { return draft; }, save: save }); }); btn('📊 Page weight', ED.weight); btn('Exit', function () { if (dirty && !confirm('You have unsaved changes. Leave edit mode?')) return; dirty = false; window.PortfolioAdmin.setEditing(false); location.href = location.pathname; });
-        ED.setSite({ draft: function () { return draft; }, changed: function () { dirty = true; sync(); } });
+        ED.setSite({ draft: function () { return draft; }, changed: function () { dirty = ED.differs(draft, saved); sync(); } });
         ED.tidy(bar, ['Changes', 'Page weight', 'Discard']);
         document.body.appendChild(bar); window.addEventListener('beforeunload', guard);
-        attach(draft, function () { dirty = true; sync(); }); sync();
+        attach(draft, function () { dirty = ED.differs(draft, saved); sync(); }); sync();
         ED.toast('Click any text to edit it. Click an image or button to change it.');
       }).catch(function (e) { window.PortfolioEditor.toast('Could not start edit mode: ' + (e && e.message || e), true); });
     }

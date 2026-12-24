@@ -1,5 +1,5 @@
 # >>> STANDING RULES FROM THE OWNER (read first, every session) <<<
-00. ALWAYS state the current version number (BUILD, now 5.28) in every reply, and NEVER include the `assets/` folder in the zip unless the owner adds something new (see REQUESTS.md R12). Ship the zip early and after every milestone.
+00. ALWAYS state the current version number (BUILD, now 5.32) in every reply, and NEVER include the `assets/` folder in the zip unless the owner adds something new (see REQUESTS.md R12). Ship the zip early and after every milestone.
 0. TOKEN LIMIT (owner is very upset when this is broken): when you are near the limit at ANY moment, STOP, say so to the owner, and do the handover immediately. Session 7 overran the limit while building R9. WARN the owner BEFORE you reach it. You may not be able to see the usage meter: say so, work in small finished steps, and keep this handover current after each one.
 1. Read `REQUESTS.md` first. EVERY request the owner makes gets logged there (status + milestones for anything unfinished). Continue unfinished items before new work. Keep this rule in every future handover so it forms a chain.
 2. Work conservatively: small milestones, test each, update REQUESTS.md / MILESTONES.md / HANDOVER.md and ship the zip BEFORE the token budget runs out. Stop early rather than leave things half-written.

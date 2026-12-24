@@ -179,3 +179,18 @@ Owner's words matter here: do a few steps at a time; hand over before the usage 
 - [x] Edit bar is one slim row, Edit/More is a small switch at its left end.
 - [x] Page weight wording: says whether a file is the picture on the card or inside the popup.
 - [ ] Owner: swing-it card still points at the old .jpg in saved content; use Page weight → Replace…, then Save.
+
+## R39 (build 5.29) — DONE, UNVERIFIED-LIVE
+- [x] Version number at the far left of the edit bar.
+- [x] Menu under "Edit mode" (hover or ▾): change email, change password, log out.
+- [x] New /api/auth/email; login/forgot/reset check the account email.
+
+## R40 (build 5.30) — DONE, UNVERIFIED-LIVE
+- [x] Edit bar bigger; Edit/More are two card tabs on top of it. Owner likes it readable: do not shrink it again.
+- [x] Swing it uses assets/images/swing-it-card.webp (also replaces R38 open item).
+- [x] Photoshop: card = timeless-card.webp (16:9 crop), popup = timeless-poster.webp (whole poster). Saved content is mapped in functions/api/content.js.
+
+## R41 (build 5.31) — DONE, UNVERIFIED-LIVE
+- [x] Edit bar never changes size or moves (tabs, state text, button labels). Original button size (owner: the first size was right).
+- [x] Undoing / reverting an edit clears "Unsaved changes" (content is compared with the saved version).
+- [x] Team / credits box block; boxes placed beside the top are shown there while editing too.

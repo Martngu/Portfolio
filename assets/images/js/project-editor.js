@@ -5,6 +5,7 @@
   var P = window.PortfolioProject, ED = window.PortfolioEditor, h = P.h, api, draft, saved, card, dirty = false, bar, barSave, root;
   var TYPES = [['heading', 'Heading'], ['text', 'Text'], ['image', 'Image / GIF / video file'], ['gallery', 'Gallery'], ['video', 'YouTube'], ['button', 'Button'], ['list', 'List'], ['quote', 'Quote'], ['divider', 'Divider']];
   TYPES.splice(2, 0, ['imagetext', 'Image / GIF / video + text'], ['videotext', 'YouTube + text']);
+  TYPES.push(['credits', 'Team / credits box (beside the top)']);
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function toast(m, bad) { ED.toast(m, bad); }
   var hist = [], hi = 0, hT = null;
@@ -12,14 +13,14 @@
   function hFlush() { if (hT) { clearTimeout(hT); hT = null; } var j = JSON.stringify(draft); if (j === hist[hi]) return; hist = hist.slice(0, hi + 1); hist.push(j); if (hist.length > 80) hist.shift(); hi = hist.length - 1; }
   function hGo(d) {
     hFlush(); var n = hi + d; if (n < 0 || n >= hist.length) return toast(d < 0 ? 'Nothing to undo' : 'Nothing to redo');
-    hi = n; closeSide(); draft = JSON.parse(hist[hi]); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; dirty = hist[hi] !== JSON.stringify(saved); draw(); sync(); toast(d < 0 ? '↶ Undone (Ctrl+Y to redo)' : '↷ Redone');
+    hi = n; closeSide(); draft = JSON.parse(hist[hi]); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; dirty = ED.differs(draft, saved); draw(); sync(); toast(d < 0 ? '↶ Undone (Ctrl+Y to redo)' : '↷ Redone');
   }
   function hKey(e) {
     if (!(e.ctrlKey || e.metaKey) || document.body.classList.contains('ed-previewing')) return; var t = e.target, k = e.key.toLowerCase();
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     if (k === 'z' && !e.shiftKey) { e.preventDefault(); hGo(-1); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); hGo(1); }
   }
-  function touch() { dirty = true; sync(); clearTimeout(hT); hT = setTimeout(hFlush, 450); }
+  function touch() { dirty = ED.differs(draft, saved); sync(); ghosts(); clearTimeout(hT); hT = setTimeout(hFlush, 450); }
   function sync() {
     var vr = document.getElementById('pe-ver'); if (vr) vr.textContent = 'v' + ED.build + (ED.getVer() != null ? ' · saved #' + ED.getVer() : '');
     var st = document.getElementById('pe-state'); if (st) { st.textContent = dirty ? 'Unsaved changes' : 'Editing page'; st.classList.toggle('dirty', dirty); }
@@ -137,7 +138,8 @@
         var sl = h('label', 'pe-slider'), r = h('input'), out = h('span'); r.type = 'range'; r.min = 220; r.max = 560; r.step = 10; r.value = b.boxw || 320; out.textContent = r.value + 'px';
         r.oninput = function () { b.boxw = Number(r.value); out.textContent = r.value + 'px'; touch(); };
         sl.appendChild(h('span', 'pe-type', 'Box width')); sl.appendChild(r); sl.appendChild(out); opts.appendChild(sl);
-        opts.appendChild(h('span', 'ed-ver', 'Press “Preview as visitor” to see where it lands. On narrow screens it stays here in the page.'));
+        var pv = h('button', 'admin-btn admin-btn--ghost ed-small pe-live-btn', pvOn ? 'Hide preview window' : 'Show preview window'); pv.type = 'button'; pv.onclick = function () { setPreview(!pvOn); }; opts.appendChild(pv);
+        opts.appendChild(h('span', 'ed-ver', 'You type here. The preview window shows the box as you type (pick a side first). On narrow screens visitors see it here in the page.'));
       }
       wrap.appendChild(opts); richArea(wrap, b);
     }
@@ -185,7 +187,7 @@
       box.textContent = ''; box.classList.add('open');
       TYPES.forEach(function (t) {
         var c = h('button', 'pe-chip', t[1]); c.type = 'button';
-        c.onclick = function () { var nb = { type: t[0] }; if (t[0] === 'imagetext') nb = { type: 'image', layout: 'left', text: '' }; if (t[0] === 'videotext') nb = { type: 'video', layout: 'left', text: '' }; if (t[0] === 'gallery') nb.images = []; if (t[0] === 'list') nb.items = []; blocks().splice(typeof at === 'function' ? at() : at, 0, nb); touch(); redraw(); };
+        c.onclick = function () { var nb = { type: t[0] }; if (t[0] === 'imagetext') nb = { type: 'image', layout: 'left', text: '' }; if (t[0] === 'videotext') nb = { type: 'video', layout: 'left', text: '' }; if (t[0] === 'credits') nb = { type: 'text', box: '1', side: 'right', text: '### Team\n- Name, what they did\n- Name, what they did' }; if (t[0] === 'gallery') nb.images = []; if (t[0] === 'list') nb.items = []; blocks().splice(typeof at === 'function' ? at() : at, 0, nb); touch(); redraw(); };
         box.appendChild(c);
       });
       var x = h('button', 'pe-chip pe-chip--x', 'Cancel'); x.type = 'button'; x.onclick = redraw; box.appendChild(x);
@@ -193,17 +195,44 @@
     box.appendChild(open); return box;
   }
 
+  // a box placed beside the top is also shown there while editing, exactly where visitors get it
+  function ghosts() {
+    var head = root && root.querySelector('.pp-head'); if (!head) return;
+    head.querySelectorAll('.pp-aside').forEach(function (a) { a.remove(); });
+    blocks().forEach(function (b) {
+      if (b.type !== 'text' || !b.box || !b.side) return;
+      var col = head.querySelector('.pp-aside--' + b.side) || head.appendChild(h('div', 'pp-aside pp-aside--' + b.side)), g = P.blocks.text(b);
+      g.classList.add('pe-ghost'); col.appendChild(g);
+    });
+    P.placeAsides();
+    livePreview();
+  }
+  var pvOn = false;   // floating copy of the top boxes, so you can watch them while typing further down
+  function livePreview() {
+    var old = document.querySelector('.pe-live'), y = old ? old.scrollTop : 0; if (old) old.remove();
+    var list = blocks().filter(function (b) { return b.type === 'text' && b.box && b.side; });
+    if (!pvOn || !list.length) return;
+    var win = h('aside', 'pe-live pe-live--' + list[0].side), top = h('div', 'pe-live__head'), x = h('button', 'ed-tool', '✕');
+    x.type = 'button'; x.title = 'Close preview'; x.onclick = function () { setPreview(false); };
+    top.appendChild(h('span', 'pe-type', 'Live preview')); top.appendChild(x); win.appendChild(top);
+    list.forEach(function (b) { win.appendChild(P.blocks.text(b)); });
+    document.body.appendChild(win); win.scrollTop = y;
+  }
+  function setPreview(on) {
+    pvOn = on; livePreview();
+    root.querySelectorAll('.pe-live-btn').forEach(function (b) { b.textContent = on ? 'Hide preview window' : 'Show preview window'; });
+  }
   function editLead() {   // type straight into the description; it changes this page only
     var el = root.querySelector('.pp-lead'); if (!el) return;
     el.contentEditable = 'true'; el.classList.add('pe-lead'); el.setAttribute('data-ph', 'Click to write a description…'); el.title = 'Click to change the description (this page only). Clear it to use the card’s text again.';
-    el.addEventListener('input', function () { card.detail.lead = el.innerText.trim(); if (!card.detail.lead) delete card.detail.lead; touch(); });
+    el.addEventListener('input', function () { card.detail.lead = el.innerText.trim(); if (!card.detail.lead || card.detail.lead === String(card.desc || '').trim()) delete card.detail.lead; touch(); });
     el.addEventListener('paste', function (e) { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
     el.addEventListener('blur', function () { if (!card.detail.lead) el.textContent = card.desc || ''; });
   }
   function refreshHead() {   // redraw only the top of the page, keeping the loaded picture
     var old = root.querySelector('.pp-head'), fresh = P.header(card), a = old.querySelector('.pp-cover'), b = fresh.querySelector('.pp-cover');
     if (a && b && a.getAttribute('src') === b.getAttribute('src')) b.replaceWith(a);
-    old.replaceWith(fresh); editLead();
+    old.replaceWith(fresh); editLead(); ghosts();
   }
 
   // the description box keeps the height you dragged it to, separately for each page (in this browser)
@@ -270,6 +299,7 @@
     P.show(card); editLead();
     if (card.detail && card.detail.underConstruction) root.insertBefore(h('div', 'pe-banner', '🚧 Under construction mode is ON — visitors see a placeholder instead of this page. Your content below is kept.'), root.firstChild);
     var body = root.querySelector('.pp-body'); if (!body) { body = h('div', 'pp-body'); root.appendChild(body); }
+    ghosts();
     body.textContent = ''; body.classList.add('pe-body');
     var redraw = draw2;
     function draw2() { draw(); }
@@ -327,11 +357,11 @@
         var review = function (history) {
           var mine = function () { return draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; };
           ED.review({ history: history, saved: function () { return saved; }, draft: function () { return draft; }, save: save,
-            reverted: function () { closeSide(); card = mine(); card.detail = card.detail || {}; dirty = JSON.stringify(draft) !== JSON.stringify(saved); clearTimeout(hT); hFlush(); sync(); draw(); } });
+            reverted: function () { closeSide(); card = mine(); card.detail = card.detail || {}; dirty = ED.differs(draft, saved); clearTimeout(hT); hFlush(); sync(); draw(); } });
         };
         barSave = btn(bar, 'Save changes', function () { review(false); }, 'ed-save');
         btn(bar, 'Discard', function () { if (dirty && !confirm('Throw away all unsaved changes?')) return; closeSide(); draft = clone(saved); card = draft.cards.filter(function (c) { return c.id === P.card.id; })[0]; hInit(); dirty = false; sync(); draw(); });
-        var ucb = btn(bar, '', function () { card.detail.underConstruction = !card.detail.underConstruction; touch(); ucs(); draw(); }); function ucs() { ucb.textContent = card.detail.underConstruction ? '🚧 Under construction: ON' : '🚧 Under construction: off'; } ucs();
+        var ucb = btn(bar, '', function () { card.detail.underConstruction = !card.detail.underConstruction; touch(); ucs(); draw(); }); ucb.style.minWidth = '215px'; function ucs() { ucb.textContent = card.detail.underConstruction ? '🚧 Under construction: ON' : '🚧 Under construction: off'; } ucs();
                 btn(bar, 'Edit details', function () { if (side) closeSide(); else openSide('card'); });
         btn(bar, '↶ Undo', function () { hGo(-1); }); btn(bar, '↷ Redo', function () { hGo(1); });
         var pvb; btn(bar, '👁 Preview as visitor', function () {
