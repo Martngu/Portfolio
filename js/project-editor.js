@@ -138,7 +138,8 @@
         var sl = h('label', 'pe-slider'), r = h('input'), out = h('span'); r.type = 'range'; r.min = 220; r.max = 560; r.step = 10; r.value = b.boxw || 320; out.textContent = r.value + 'px';
         r.oninput = function () { b.boxw = Number(r.value); out.textContent = r.value + 'px'; touch(); };
         sl.appendChild(h('span', 'pe-type', 'Box width')); sl.appendChild(r); sl.appendChild(out); opts.appendChild(sl);
-        opts.appendChild(h('span', 'ed-ver', 'The box beside the top of the page shows how visitors see it. You type the text here. On narrow screens it stays here in the page.'));
+        var pv = h('button', 'admin-btn admin-btn--ghost ed-small pe-live-btn', pvOn ? 'Hide preview window' : 'Show preview window'); pv.type = 'button'; pv.onclick = function () { setPreview(!pvOn); }; opts.appendChild(pv);
+        opts.appendChild(h('span', 'ed-ver', 'You type here. The preview window shows the box as you type (pick a side first). On narrow screens visitors see it here in the page.'));
       }
       wrap.appendChild(opts); richArea(wrap, b);
     }
@@ -204,6 +205,22 @@
       g.classList.add('pe-ghost'); col.appendChild(g);
     });
     P.placeAsides();
+    livePreview();
+  }
+  var pvOn = false;   // floating copy of the top boxes, so you can watch them while typing further down
+  function livePreview() {
+    var old = document.querySelector('.pe-live'), y = old ? old.scrollTop : 0; if (old) old.remove();
+    var list = blocks().filter(function (b) { return b.type === 'text' && b.box && b.side; });
+    if (!pvOn || !list.length) return;
+    var win = h('aside', 'pe-live pe-live--' + list[0].side), top = h('div', 'pe-live__head'), x = h('button', 'ed-tool', '✕');
+    x.type = 'button'; x.title = 'Close preview'; x.onclick = function () { setPreview(false); };
+    top.appendChild(h('span', 'pe-type', 'Live preview')); top.appendChild(x); win.appendChild(top);
+    list.forEach(function (b) { win.appendChild(P.blocks.text(b)); });
+    document.body.appendChild(win); win.scrollTop = y;
+  }
+  function setPreview(on) {
+    pvOn = on; livePreview();
+    root.querySelectorAll('.pe-live-btn').forEach(function (b) { b.textContent = on ? 'Hide preview window' : 'Show preview window'; });
   }
   function editLead() {   // type straight into the description; it changes this page only
     var el = root.querySelector('.pp-lead'); if (!el) return;

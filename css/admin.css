@@ -252,3 +252,12 @@ body.is-editing .ed-toast, body.is-editing-page .ed-toast { bottom: 120px; }
 .navbar__mobile-menu ul { text-align: center; }
 .navbar__mobile-menu .admin-menu__box { width: 240px; margin: 0 auto; }
 .pp-aside:not(.pp-aside--out) .pe-ghost { display: none; }
+
+/* 5.32: floating live preview of the top boxes */
+.pe-live { position: fixed; top: 72px; z-index: 900; max-width: calc(100vw - 32px); max-height: calc(100vh - 200px); overflow: auto; display: grid; gap: 10px; padding: 10px; border: 1px dashed var(--color-accent-glow); border-radius: 18px; background: #050505; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+.pe-live--right { right: 16px; }
+.pe-live--left { left: 56px; }
+.pe-live__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pe-live .pp-box { width: min(var(--pp-box, 320px), calc(100vw - 54px)); margin: 0; }
+body.pe-side .pe-live--right { right: 456px; }
+body.ed-previewing .pe-live, body:not(.is-editing-page) .pe-live { display: none; }
